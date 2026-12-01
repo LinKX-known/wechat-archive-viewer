@@ -8,7 +8,7 @@ from app.models.schemas import (
 from app.services.db_service import db_service
 from app.services.ai_service import ai_service
 from app.services.sns_service import sns_service
-from app.services.image_proxy import fetch_image, get_cache_stats
+from app.services.image_proxy import fetch_image, get_cache_stats, get_media_by_id, get_all_media
 
 router = APIRouter()
 
@@ -123,14 +123,15 @@ async def export_moments(
 
 @router.get("/image-proxy")
 async def image_proxy(
-    url: str = Query(..., description="图片URL"),
-    width: int = Query(0, description="图片宽度"),
-    height: int = Query(0, description="图片高度"),
-    size: int = Query(0, description="CDN原始大小"),
+    url: str = Query("", description="图片CDN URL（兜底）"),
+    local_id: str = Query("", description="本地媒体ID（优先）"),
+    width: int = Query(0),
+    height: int = Query(0),
+    size: int = Query(0),
 ):
-    """代理获取微信CDN图片（优先本地解密缓存，按宽高匹配）"""
+    """获取图片：优先本地解密缓存，CDN兜底"""
     from fastapi.responses import Response
-    data = fetch_image(url, width=width, height=height, cdn_size=size)
+    data = fetch_image(url=url, local_id=local_id)
     if data is None:
         return Response(status_code=404, content=b"Image not available")
     ct = "image/jpeg"
@@ -143,7 +144,30 @@ async def image_proxy(
     return Response(content=data, media_type=ct, headers={"Cache-Control": "public, max-age=86400"})
 
 
+@router.get("/media/{local_id}")
+async def get_media(local_id: str):
+    """根据本地ID获取解密后的媒体文件（图片/视频）"""
+    from fastapi.responses import Response
+    info = get_media_by_id(local_id)
+    if not info or not info.get("data"):
+        return Response(status_code=404, content=b"Not found")
+    data = info["data"]
+    if info["type"] == "video":
+        ct = "video/mp4"
+    elif data[:4] == b'\x89PNG':
+        ct = "image/png"
+    else:
+        ct = "image/jpeg"
+    return Response(content=data, media_type=ct, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@router.get("/media")
+async def list_media(type: str = Query("image", description="image 或 video")):
+    """列出所有本地解密后的媒体文件元数据"""
+    return get_all_media(media_type=type)
+
+
 @router.get("/image-cache/stats")
 async def image_cache_stats():
-    """图片缓存统计"""
+    """媒体缓存统计"""
     return get_cache_stats()

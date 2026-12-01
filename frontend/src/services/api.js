@@ -76,7 +76,8 @@ export function getExportUrl(username = null, startTime = null, endTime = null, 
   return url;
 }
 
-export function proxyImageUrl(originalUrl, width = 0, height = 0, size = 0) {
+export function proxyImageUrl(originalUrl, width = 0, height = 0, size = 0, localId = '') {
+  if (localId) return `${BASE}/media/${localId}`;
   if (!originalUrl) return '';
   let url = `${BASE}/image-proxy?url=${encodeURIComponent(originalUrl)}`;
   if (width) url += `&width=${width}`;

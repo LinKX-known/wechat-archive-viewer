@@ -253,14 +253,14 @@ function MomentCard({ item, formatTime, index }) {
         <div className={`grid gap-1.5 mb-3 ${cols === 1 ? 'max-w-[240px]' : ''}`}
              style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
           {item.images.slice(0, 9).map((img, j) => {
-            const src = proxyImageUrl(img.thumb || img.url, img.width || 0, img.height || 0);
+            const src = proxyImageUrl(img.thumb || img.url, img.width || 0, img.height || 0, img.size || 0, img.local_id || '');
             if (imgErrors[j]) {
               return (
                 <div key={j} className="aspect-square rounded-lg flex items-center justify-center"
                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                   <div className="text-center">
                     <span className="text-lg opacity-30">🖼️</span>
-                    <p className="text-[8px] text-slate-600 mt-0.5">已过期</p>
+                    <p className="text-[8px] text-slate-600 mt-0.5">未缓存</p>
                   </div>
                 </div>
               );
@@ -273,8 +273,9 @@ function MomentCard({ item, formatTime, index }) {
                      className="w-full h-full object-cover"
                      loading="lazy"
                      onError={() => handleImgError(j)} />
-                {/* Loading shimmer */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-pulse pointer-events-none" />
+                {!img.local_id && (
+                  <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-yellow-400/60" title="CDN加载" />
+                )}
               </div>
             );
           })}
@@ -283,13 +284,26 @@ function MomentCard({ item, formatTime, index }) {
 
       {/* Videos */}
       {item.videos.length > 0 && (
-        <div className="mb-3">
-          {item.videos.map((v, j) => (
-            <div key={j} className="glass rounded-lg p-3 text-center">
-              <span className="text-slate-400 text-xs">🎬 视频</span>
-              {v.thumb && <img src={v.thumb} alt="" className="w-full rounded mt-2 opacity-70" loading="lazy" />}
-            </div>
-          ))}
+        <div className="mb-3 space-y-2">
+          {item.videos.map((v, j) => {
+            const vidSrc = v.local_id ? `/api/media/${v.local_id}` : (v.url || '');
+            return (
+              <div key={j} className="glass rounded-lg overflow-hidden">
+                {vidSrc ? (
+                  <video controls preload="metadata" className="w-full max-h-80"
+                         style={{ background: '#000' }}>
+                    <source src={vidSrc} type="video/mp4" />
+                    您的浏览器不支持视频播放
+                  </video>
+                ) : (
+                  <div className="p-4 text-center">
+                    <span className="text-slate-400 text-xs">🎬 视频未缓存</span>
+                    {v.thumb && <img src={proxyImageUrl(v.thumb)} alt="" className="w-full rounded mt-2 opacity-50" loading="lazy" onError={e => e.target.style.display='none'} />}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
