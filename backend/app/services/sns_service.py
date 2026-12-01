@@ -306,10 +306,57 @@ class SnsService:
 
         data = self._all_moments
         if username:
-            # Support comma-separated multiple usernames (for merged users)
+            # Support comma-separated multiple usernames
             usernames = set(username.split(","))
             data = [m for m in data if m["user_name"] in usernames]
+
+        # Time-range filtering (for month navigation)
+        start_time = kwargs.get("start_time")
+        end_time = kwargs.get("end_time")
+        if start_time:
+            data = [m for m in data if (m.get("create_time") or 0) >= start_time]
+        if end_time:
+            data = [m for m in data if (m.get("create_time") or 0) <= end_time]
+
         return data[offset:offset + limit]
+
+    def get_moments_count(self, username=None, start_time=None, end_time=None) -> int:
+        """Total count matching filters (so the UI can show X / Y)."""
+        data = self._all_moments
+        if username:
+            usernames = set(username.split(","))
+            data = [m for m in data if m["user_name"] in usernames]
+        if start_time:
+            data = [m for m in data if (m.get("create_time") or 0) >= start_time]
+        if end_time:
+            data = [m for m in data if (m.get("create_time") or 0) <= end_time]
+        return len(data)
+
+    def get_moments_months(self, username=None) -> list[dict]:
+        """Monthly buckets with counts, newest first — powers the month navigator."""
+        from datetime import datetime as _dt
+        data = self._all_moments
+        if username:
+            usernames = set(username.split(","))
+            data = [m for m in data if m["user_name"] in usernames]
+
+        buckets: dict[str, int] = {}
+        for m in data:
+            ct = m.get("create_time") or 0
+            if not ct:
+                continue
+            d = _dt.fromtimestamp(ct)
+            key = f"{d.year}-{d.month:02d}"
+            buckets[key] = buckets.get(key, 0) + 1
+
+        out = []
+        for key in sorted(buckets.keys(), reverse=True):
+            y, mo = key.split("-")
+            y, mo = int(y), int(mo)
+            start = int(_dt(y, mo, 1).timestamp())
+            end = int(_dt(y + 1, 1, 1).timestamp()) - 1 if mo == 12 else int(_dt(y, mo + 1, 1).timestamp()) - 1
+            out.append({"month": key, "count": buckets[key], "start_time": start, "end_time": end})
+        return out
 
     def get_moment_users(self) -> list[dict]:
         if not self._loaded:

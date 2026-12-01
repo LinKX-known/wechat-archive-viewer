@@ -94,6 +94,26 @@ async def get_moment_users():
     return sns_service.get_moment_users()
 
 
+@router.get("/moments/months")
+async def get_moments_months(username: Optional[str] = None):
+    """按月统计朋友圈数量（用于月份导航）"""
+    return sns_service.get_moments_months(username=username)
+
+
+@router.get("/moments/count")
+async def get_moments_count(
+    username: Optional[str] = None,
+    start_time: Optional[int] = None,
+    end_time: Optional[int] = None,
+):
+    """符合筛选条件的总条数（前端显示 已加载X/共Y）"""
+    return {
+        "total": sns_service.get_moments_count(
+            username=username, start_time=start_time, end_time=end_time
+        )
+    }
+
+
 @router.get("/moments/summary")
 async def get_moments_summary(
     username: Optional[str] = None,

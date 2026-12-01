@@ -1,9 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
-import { fetchMoments, fetchMomentUsers, fetchMomentsSummary, getExportUrl, proxyImageUrl } from '../services/api';
+import { fetchMoments, fetchMomentUsers, fetchMomentsSummary, getExportUrl, proxyImageUrl, fetchMomentsMonths, fetchMomentsCount } from '../services/api';
+
+const PAGE_SIZE = 100;   // bigger pages: reach deep history fast
 
 export default function MomentsFeed() {
   const [moments, setMoments] = useState([]);
   const [users, setUsers] = useState([]);
+  const [months, setMonths] = useState([]);
+  const [activeMonth, setActiveMonth] = useState(null); // {month, start_time, end_time}
+  const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -12,14 +17,15 @@ export default function MomentsFeed() {
   const [loadingMore, setLoadingMore] = useState(false);
   const offsetRef = useRef(0);
   const scrollRef = useRef(null);
-  const loadingRef = useRef(false);   // ref to avoid stale closure
-  const hasMoreRef = useRef(true);    // ref to avoid stale closure
+  const loadingRef = useRef(false);
+  const hasMoreRef = useRef(true);
   const selectedUserRef = useRef(null);
+  const activeMonthRef = useRef(null);
 
-  // Keep refs in sync
   useEffect(() => { loadingRef.current = loadingMore; }, [loadingMore]);
   useEffect(() => { hasMoreRef.current = hasMore; }, [hasMore]);
   useEffect(() => { selectedUserRef.current = selectedUser; }, [selectedUser]);
+  useEffect(() => { activeMonthRef.current = activeMonth; }, [activeMonth]);
 
   useEffect(() => { loadInitial(); }, []);
 
@@ -27,16 +33,24 @@ export default function MomentsFeed() {
     try {
       setLoading(true);
       const user = selectedUserRef.current;
-      const [data, userList] = await Promise.all([
-        fetchMoments(30, 0, user),
+      const m = activeMonthRef.current;
+      const [data, userList, monthList] = await Promise.all([
+        fetchMoments(PAGE_SIZE, 0, user, m?.start_time, m?.end_time),
         fetchMomentUsers(),
+        fetchMomentsMonths(user),
       ]);
       setMoments(data);
       setUsers(userList);
+      setMonths(monthList);
       offsetRef.current = data.length;
-      const more = data.length >= 30;
+      const more = data.length >= PAGE_SIZE;
       setHasMore(more);
       hasMoreRef.current = more;
+      // total count for "已加载 X / 共 Y"
+      try {
+        const c = await fetchMomentsCount(user, m?.start_time, m?.end_time);
+        setTotal(c.total);
+      } catch (e) { setTotal(data.length); }
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
   }
@@ -47,19 +61,19 @@ export default function MomentsFeed() {
     setLoadingMore(true);
     try {
       const user = selectedUserRef.current;
-      const data = await fetchMoments(30, offsetRef.current, user);
+      const m = activeMonthRef.current;
+      const data = await fetchMoments(PAGE_SIZE, offsetRef.current, user, m?.start_time, m?.end_time);
       if (data.length === 0) {
         hasMoreRef.current = false;
         setHasMore(false);
       } else {
         offsetRef.current += data.length;
-        // Deduplicate by tid
         setMoments(prev => {
-          const existingIds = new Set(prev.map(m => m.tid));
-          const newItems = data.filter(m => !existingIds.has(m.tid));
+          const existingIds = new Set(prev.map(m2 => m2.tid));
+          const newItems = data.filter(m2 => !existingIds.has(m2.tid));
           return [...prev, ...newItems];
         });
-        if (data.length < 30) {
+        if (data.length < PAGE_SIZE) {
           hasMoreRef.current = false;
           setHasMore(false);
         }
@@ -84,14 +98,14 @@ export default function MomentsFeed() {
     return () => el.removeEventListener('scroll', handler);
   }, []); // Empty deps - handler uses refs, never stale
 
-  // Reload when user filter changes
+  // Reload when user filter or month filter changes
   useEffect(() => {
     offsetRef.current = 0;
     hasMoreRef.current = true;
     setHasMore(true);
     setMoments([]);
     loadInitial();
-  }, [selectedUser]);
+  }, [selectedUser, activeMonth]);
 
   async function loadSummary() {
     try {
@@ -131,10 +145,12 @@ export default function MomentsFeed() {
         <div className="p-3 space-y-2" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-slate-300">🌐 朋友圈</h3>
-            <span className="text-[9px] text-slate-600">{moments.length}条</span>
+            <span className="text-[9px] text-slate-600">
+              {moments.length}/{total || moments.length}
+            </span>
           </div>
           <div className="flex gap-1.5">
-            <button onClick={() => { setSelectedUser(null); }}
+            <button onClick={() => { setSelectedUser(null); setActiveMonth(null); }}
               className={`flex-1 text-[10px] py-1.5 rounded-lg transition-all ${
                 !selectedUser ? 'btn-glass' : 'glass glass-hover text-slate-400'
               }`}>全部</button>
@@ -143,6 +159,24 @@ export default function MomentsFeed() {
             <button onClick={handleExport}
               className="text-[10px] px-2 py-1.5 rounded-lg glass glass-hover text-slate-400 transition-all">📥</button>
           </div>
+          {/* 月份导航 */}
+          <select
+            value={activeMonth?.month || ''}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (!val) { setActiveMonth(null); return; }
+              const found = months.find(x => x.month === val);
+              setActiveMonth(found || null);
+            }}
+            className="w-full text-[10px] px-2 py-1.5 rounded-lg input-glass"
+          >
+            <option value="">全部时间</option>
+            {months.map(m => (
+              <option key={m.month} value={m.month}>
+                {m.month}（{m.count}条）
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* 汇总面板 */}
@@ -212,12 +246,15 @@ export default function MomentsFeed() {
       {/* ===== 右侧：朋友圈时间线 ===== */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         {/* 筛选提示 */}
-        {selectedUser && selectedUserInfo && (
+        {(selectedUser || activeMonth) && (
           <div className="sticky top-0 z-10 px-4 py-2 glass-strong flex items-center justify-between" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
             <span className="text-xs text-slate-300">
-              正在查看 <span className="text-emerald-400 font-medium">{selectedUserInfo.nick_name}</span> 的朋友圈
+              {selectedUserInfo && <>正在查看 <span className="text-emerald-400 font-medium">{selectedUserInfo.nick_name}</span></>}
+              {selectedUserInfo && activeMonth && ' · '}
+              {activeMonth && <span className="text-emerald-400 font-medium">{activeMonth.month}</span>}
+              <span className="text-slate-500"> · 共 {total} 条</span>
             </span>
-            <button onClick={() => setSelectedUser(null)}
+            <button onClick={() => { setSelectedUser(null); setActiveMonth(null); }}
               className="text-[10px] text-slate-400 hover:text-emerald-400 transition-colors">✕ 清除筛选</button>
           </div>
         )}
@@ -252,6 +289,44 @@ export default function MomentsFeed() {
   );
 }
 
+// ─── 图片缩略图: 缩略图→原图→优雅占位 ────────────────
+
+function MediaThumb({ img }) {
+  // Build candidate URLs in priority order (thumb is smaller/faster)
+  const candidates = []
+  if (img.thumb) candidates.push(proxyImageUrl(img.thumb, img.width, img.height, img.size, '', img.token, img.key, false))
+  if (img.url) candidates.push(proxyImageUrl(img.url, img.width, img.height, img.size, '', img.token, img.key, false))
+  const [idx, setIdx] = useState(0)
+  const [failed, setFailed] = useState(!candidates.length)
+  const src = candidates[idx]
+
+  if (failed || !src) {
+    return (
+      <div className="aspect-square rounded-lg flex flex-col items-center justify-center"
+           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+           title="该图片的访问令牌已过期，无法从微信服务器获取">
+        <span className="text-lg opacity-25">🖼️</span>
+        <p className="text-[8px] text-slate-600 mt-0.5">已过期</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+         style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
+         onClick={() => {
+           const full = proxyImageUrl(img.url, img.width, img.height, img.size, '', img.token, img.key, false)
+           window.open(full || src, '_blank')
+         }}>
+      <img src={src} alt="" className="w-full h-full object-cover" loading="lazy"
+           onError={() => {
+             if (idx + 1 < candidates.length) setIdx(idx + 1)
+             else setFailed(true)
+           }} />
+    </div>
+  )
+}
+
 // ─── 单条朋友圈卡片 ──────────────────────────────────
 
 function MomentCard({ item, formatTime, index }) {
@@ -282,23 +357,9 @@ function MomentCard({ item, formatTime, index }) {
           item.images.length === 1 ? 'grid-cols-1 max-w-[280px]' :
           item.images.length <= 4 ? 'grid-cols-2' : 'grid-cols-3'
         }`}>
-          {item.images.slice(0, 9).map((img, j) => {
-            // Use thumbnail for faster loading; click opens full-size
-            const thumbUrl = img.thumb || img.url;
-            const src = proxyImageUrl(thumbUrl, img.width, img.height, img.size, '', img.token, img.key, false);
-            if (!src) return null;
-            return (
-              <div key={j} className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
-                   style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-                   onClick={() => {
-                     const fullSrc = proxyImageUrl(img.url, img.width, img.height, img.size, '', img.token, img.key, false);
-                     window.open(fullSrc || src, '_blank');
-                   }}>
-                <img src={src} alt="" className="w-full h-full object-cover" loading="lazy"
-                     onError={e => { e.target.parentElement.innerHTML = '<div class=\'flex items-center justify-center h-full text-slate-600 text-[10px]\'>无法加载</div>'; }} />
-              </div>
-            );
-          })}
+          {item.images.slice(0, 9).map((img, j) => (
+            <MediaThumb key={j} img={img} />
+          ))}
         </div>
       )}
 

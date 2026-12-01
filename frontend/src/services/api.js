@@ -56,6 +56,25 @@ export async function fetchMomentUsers() {
   return res.json();
 }
 
+export async function fetchMomentsMonths(username = null) {
+  let url = `${BASE}/moments/months`;
+  if (username) url += `?username=${encodeURIComponent(username)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch months: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchMomentsCount(username = null, startTime = null, endTime = null) {
+  const params = [];
+  if (username) params.push(`username=${encodeURIComponent(username)}`);
+  if (startTime) params.push(`start_time=${startTime}`);
+  if (endTime) params.push(`end_time=${endTime}`);
+  const url = `${BASE}/moments/count${params.length ? '?' + params.join('&') : ''}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch count: ${res.status}`);
+  return res.json();
+}
+
 export async function fetchMomentsSummary(username = null, startTime = null, endTime = null) {
   let url = `${BASE}/moments/summary`;
   const params = [];
