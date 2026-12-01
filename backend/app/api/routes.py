@@ -126,7 +126,7 @@ async def image_proxy(
     url: str = Query("", description="图片CDN URL"),
     local_id: str = Query("", description="本地媒体ID"),
     token: str = Query("", description="CDN认证token"),
-    key: int = Query(0, description="ISAAC-64解密密钥"),
+    key: str = Query("", description="ISAAC-64解密密钥(字符串)"),
     is_video: bool = Query(False, description="是否为视频"),
     width: int = Query(0),
     height: int = Query(0),
@@ -134,7 +134,8 @@ async def image_proxy(
 ):
     """获取图片/视频：本地缓存 → CDN下载+ISAAC-64解密"""
     from fastapi.responses import Response
-    data = fetch_image(url=url, local_id=local_id, token=token, key=key, is_video=is_video)
+    key_int = int(key) if key else 0
+    data = fetch_image(url=url, local_id=local_id, token=token, key=key_int, is_video=is_video)
     if data is None:
         return Response(status_code=404, content=b"Media not available")
     ct = "image/jpeg"

@@ -52,118 +52,13 @@ class SnsService:
             t.start()
 
     def _enhance_with_wechatauto(self):
-        """后台线程：用 wechatauto 为已有朋友圈数据补充 local_id"""
-        try:
-            print("[sns_service] Starting wechatauto enhancement...")
-            from wechatauto import WeChatDB, MomentDB, MediaDownloader
-
-            db = WeChatDB()
-            moment_db = MomentDB(db)
-
-            keys_file = Path(__file__).resolve().parent.parent.parent / "image_keys.json"
-            aes_key = None
-            if keys_file.exists():
-                import json as _json
-                data = _json.loads(keys_file.read_text())
-                aes_key = data.get("aes_key") or data.get("image_key")
-
-            media_dl = MediaDownloader(db, image_key=aes_key) if aes_key else MediaDownloader(db)
-            if not aes_key:
-                try:
-                    result = media_dl.detect_image_key()
-                    if isinstance(result, tuple) and len(result) >= 2:
-                        import json as _json
-                        keys_file.write_text(_json.dumps({"aes_key": str(result[0]), "xor_key": int(result[1])}))
-                except Exception:
-                    pass
-
-            # Get moments from wechatauto (this is the slow part)
-            wa_moments = moment_db.get_moments(limit=2000)
-            print(f"[sns_service] wechatauto returned {len(wa_moments)} moments, matching images...")
-
-            # Build a lookup: create_time -> wechatauto moment
-            wa_by_time = {}
-            for wm in wa_moments:
-                ct = wm.get("create_time", 0)
-                if ct:
-                    wa_by_time[ct] = wm
-
-            # Match and enhance
-            enhanced_imgs = 0
-            enhanced_vids = 0
-            for m in self._all_moments:
-                ct = m.get("create_time", 0)
-                wm = wa_by_time.get(ct)
-                if not wm:
-                    continue
-
-                wa_images = wm.get("images", [])
-                for i, img in enumerate(m.get("images", [])):
-                    if img.get("local_id"):
-                        continue
-                    if i < len(wa_images):
-                        wimg = wa_images[i]
-                        md5_val = wimg.get("md5", "")
-                        size = wimg.get("size", 0)
-                        width = wimg.get("width", 0)
-                        height = wimg.get("height", 0)
-                        try:
-                            local_path = moment_db.find_local_media(md5_val, kind="image", size=size, width=width, height=height)
-                            if local_path and media_dl:
-                                decrypted = media_dl.decrypt_image(local_path)
-                                if decrypted and len(decrypted) > 100:
-                                    lid = hashlib.md5(local_path.encode()).hexdigest()[:16]
-                                    from app.services.image_proxy import _media_index
-                                    _media_index[lid] = {
-                                        "path": local_path, "type": "image",
-                                        "width": width, "height": height,
-                                        "size": len(decrypted), "data": decrypted,
-                                    }
-                                    img["local_id"] = lid
-                                    enhanced_imgs += 1
-                        except Exception:
-                            pass
-
-                wa_videos = wm.get("videos", [])
-                for i, vid in enumerate(m.get("videos", [])):
-                    if vid.get("local_id"):
-                        continue
-                    if i < len(wa_videos):
-                        wvid = wa_videos[i]
-                        md5_val = wvid.get("md5", "")
-                        size = wvid.get("size", 0)
-                        try:
-                            local_path = moment_db.find_local_media(md5_val, kind="video", size=size)
-                            if not local_path and size > 0:
-                                from app.services.image_proxy import WX_DATA_DIR
-                                for vdir in WX_DATA_DIR.glob("cache/*/Sns/Video"):
-                                    for vf in vdir.rglob("*"):
-                                        if vf.is_file() and abs(vf.stat().st_size - size) <= max(512, size * 0.05):
-                                            local_path = str(vf)
-                                            break
-                                    if local_path:
-                                        break
-                            if local_path:
-                                vdata = Path(local_path).read_bytes()
-                                if vdata[:6] == b"\x07\x08\x56\x32\x08\x07" and media_dl:
-                                    dec = media_dl.decrypt_image(local_path)
-                                    if dec:
-                                        vdata = dec
-                                lid = hashlib.md5(local_path.encode()).hexdigest()[:16]
-                                from app.services.image_proxy import _media_index
-                                _media_index[lid] = {
-                                    "path": local_path, "type": "video",
-                                    "width": wvid.get("width", 0), "height": wvid.get("height", 0),
-                                    "size": len(vdata), "data": vdata,
-                                }
-                                vid["local_id"] = lid
-                                enhanced_vids += 1
-                        except Exception:
-                            pass
-
-            print(f"[sns_service] Enhancement done: +{enhanced_imgs} images, +{enhanced_vids} videos matched")
-        except Exception as e:
-            print(f"[sns_service] Enhancement failed: {e}")
+        """后台线程：用 wechatauto 为已有朋友圈数据补充 local_id
+        
+        NOTE: Disabled because wechatauto's find_local_media uses unreliable
+        width/height matching that causes wrong image associations.
+        CDN download + ISAAC-64 decrypt is the correct approach.
+        """
+        pass  # Intentionally disabled - use CDN+ISAAC-64 instead
 
     def _preload_via_sql(self):
         """兜底：直接读解密后的 sns.db"""
@@ -319,7 +214,7 @@ class SnsService:
                 "md5": md5_m.group(1) if md5_m else "",
                 "local_id": "",
                 "token": token,
-                "key": isaac_key,
+                "key": str(isaac_key),  # String to avoid JS Number precision loss
             }
 
             if media_type == "6" or "snsvideodownload" in (url_m.group(1) if url_m else ""):

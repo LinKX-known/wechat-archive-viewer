@@ -237,7 +237,7 @@ function MomentCard({ item, formatTime, index }) {
           item.images.length <= 4 ? 'grid-cols-2' : 'grid-cols-3'
         }`}>
           {item.images.slice(0, 9).map((img, j) => {
-            const src = proxyImageUrl(img.url || img.thumb, img.width, img.height, img.size, img.local_id, img.token, img.key, false);
+            const src = proxyImageUrl(img.url || img.thumb, img.width, img.height, img.size, '', img.token, img.key, false);
             if (!src) return null;
             return (
               <div key={j} className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
@@ -255,7 +255,7 @@ function MomentCard({ item, formatTime, index }) {
       {item.videos.length > 0 && (
         <div className="mb-3 space-y-2">
           {item.videos.map((v, j) => {
-            const vidSrc = proxyImageUrl(v.url, v.width, v.height, v.size, v.local_id, v.token, v.key, true);
+            const vidSrc = proxyImageUrl(v.url, v.width, v.height, v.size, '', v.token, v.key, true);
             if (!vidSrc) return null;
             return (
               <div key={j} className="rounded-lg overflow-hidden" style={{ background: '#000', border: '1px solid rgba(255,255,255,0.08)' }}>
