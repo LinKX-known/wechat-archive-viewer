@@ -78,7 +78,7 @@ class SnsService:
                     pass
 
             # Get moments from wechatauto (this is the slow part)
-            wa_moments = moment_db.get_moments(limit=500)
+            wa_moments = moment_db.get_moments(limit=2000)
             print(f"[sns_service] wechatauto returned {len(wa_moments)} moments, matching images...")
 
             # Build a lookup: create_time -> wechatauto moment
@@ -172,7 +172,7 @@ class SnsService:
         conn = sqlite3.connect(str(self.sns_db))
         conn.row_factory = sqlite3.Row
         rows = conn.execute("""
-            SELECT tid, user_name, content FROM SnsTimeLine ORDER BY tid DESC LIMIT 500
+            SELECT tid, user_name, content FROM SnsTimeLine ORDER BY tid DESC
         """).fetchall()
 
         # Get likes/comments

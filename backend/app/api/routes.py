@@ -73,7 +73,7 @@ async def chat(req: ChatRequest):
 
 @router.get("/moments")
 async def get_moments(
-    limit: int = Query(50, ge=1, le=500),
+    limit: int = Query(50, ge=1, le=20000),
     offset: int = Query(0, ge=0),
     username: Optional[str] = None,
     start_time: Optional[int] = None,
