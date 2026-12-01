@@ -123,17 +123,20 @@ async def export_moments(
 
 @router.get("/image-proxy")
 async def image_proxy(
-    url: str = Query("", description="图片CDN URL（兜底）"),
-    local_id: str = Query("", description="本地媒体ID（优先）"),
+    url: str = Query("", description="图片CDN URL"),
+    local_id: str = Query("", description="本地媒体ID"),
+    token: str = Query("", description="CDN认证token"),
+    key: int = Query(0, description="ISAAC-64解密密钥"),
+    is_video: bool = Query(False, description="是否为视频"),
     width: int = Query(0),
     height: int = Query(0),
     size: int = Query(0),
 ):
-    """获取图片：优先本地解密缓存，CDN兜底"""
+    """获取图片/视频：本地缓存 → CDN下载+ISAAC-64解密"""
     from fastapi.responses import Response
-    data = fetch_image(url=url, local_id=local_id)
+    data = fetch_image(url=url, local_id=local_id, token=token, key=key, is_video=is_video)
     if data is None:
-        return Response(status_code=404, content=b"Image not available")
+        return Response(status_code=404, content=b"Media not available")
     ct = "image/jpeg"
     if data[:4] == b'\x89PNG':
         ct = "image/png"
@@ -141,6 +144,8 @@ async def image_proxy(
         ct = "image/gif"
     elif data[:4] == b'RIFF':
         ct = "image/webp"
+    elif len(data) > 8 and data[4:8] == b'ftyp':
+        ct = "video/mp4"
     return Response(content=data, media_type=ct, headers={"Cache-Control": "public, max-age=86400"})
 
 

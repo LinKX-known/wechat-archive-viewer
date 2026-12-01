@@ -1,26 +1,27 @@
 """
-图片/视频代理服务
+朋友圈媒体代理服务
 
-策略：
-1. 启动时解密所有本地 SNS 缓存图片，建立完整索引
-2. 每张图片分配一个稳定的本地 ID（基于文件路径 hash）
-3. 前端通过本地 ID 请求图片，不依赖 CDN URL
-4. CDN URL 仅作为兜底（少数未过期的可直接访问）
-5. 视频同理
+策略（按优先级）：
+1. 本地缓存（已解密的文件直接返回）
+2. CDN 下载 + ISAAC-64 解密（需要 url + token + key）
+3. 本地 V2 缓存解密（cache/*/Sns/Img/ 下的加密文件）
 """
+import gzip
 import hashlib
 import io
+import json
 import os
 import re
+import select
 import struct
+import subprocess
+import threading
 import urllib.request
 import ssl
 from pathlib import Path
 from typing import Optional
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-
-# ─── 路径配置 ────────────────────────────────────────
 
 _this_file = Path(__file__).resolve()
 PROJECT_ROOT = _this_file.parent.parent.parent
@@ -34,7 +35,7 @@ WX_DATA_DIR = Path(os.getenv(
 
 KEYS_FILE = PROJECT_ROOT / "image_keys.json"
 
-# ─── V2 解密 ─────────────────────────────────────────
+# ─── V2 本地缓存解密 ─────────────────────────────────
 
 V2_MAGIC = b"\x07\x08\x56\x32\x08\x07"
 _aes_key: Optional[bytes] = None
@@ -63,15 +64,14 @@ def _load_keys():
             _aes_key = str(result[0]).encode()
             _xor_key = int(result[1])
             import json
-            KEYS_FILE.write_text(json.dumps({
-                "aes_key": result[0] if isinstance(result[0], str) else result[0].decode(),
-                "xor_key": result[1],
-            }))
+            KEYS_FILE.write_text(json.dumps({"aes_key": str(result[0]), "xor_key": int(result[1])}))
     except Exception:
         pass
 
 
-def _decrypt_v2(data: bytes) -> Optional[bytes]:
+def _decrypt_v2_local(data: bytes) -> Optional[bytes]:
+    """Decrypt V2 format local cache file"""
+    _load_keys()
     if _aes_key is None or _xor_key is None:
         return None
     if len(data) < 31 or data[:6] != V2_MAGIC:
@@ -89,7 +89,6 @@ def _decrypt_v2(data: bytes) -> Optional[bytes]:
         raw = data[off:len(data) - xor_size]
         xored = bytes(b ^ (_xor_key & 0xFF) for b in data[len(data) - xor_size:])
         out = pt + raw + xored
-        # Trim footer
         if out[:2] == b'\xff\xd8':
             idx = out.rfind(b'\xff\xd9')
             if 0 < idx < len(out) - 2:
@@ -105,170 +104,195 @@ def _decrypt_v2(data: bytes) -> Optional[bytes]:
         return None
 
 
-# ─── 本地媒体索引 ────────────────────────────────────
-
-# local_id -> {path, type, width, height, size, decrypted_data}
-_media_index: dict = {}
-_index_built = False
-
-
-def _make_local_id(file_path: str) -> str:
-    """生成稳定的本地 ID"""
-    return hashlib.md5(file_path.encode()).hexdigest()[:16]
-
-
-def build_media_index():
-    """扫描并解密所有本地 SNS 缓存图片和视频"""
-    global _index_built
-    if _index_built:
-        return
-    _load_keys()
-
-    from PIL import Image
-
-    count_img = 0
-    count_vid = 0
-
-    # Images
-    for month_dir in sorted(WX_DATA_DIR.glob("cache/*/Sns/Img")):
-        for f in sorted(month_dir.rglob("*")):
-            if not f.is_file() or f.stat().st_size < 100:
-                continue
-            data = f.read_bytes()
-            decrypted = _decrypt_v2(data)
-            if not decrypted or len(decrypted) < 100:
-                continue
-            w, h = 0, 0
-            if decrypted[:2] == b'\xff\xd8' or decrypted[:4] == b'\x89PNG':
-                try:
-                    img = Image.open(io.BytesIO(decrypted))
-                    w, h = img.size
-                except Exception:
-                    pass
-            lid = _make_local_id(str(f))
-            _media_index[lid] = {
-                "path": str(f),
-                "type": "image",
-                "width": w,
-                "height": h,
-                "size": len(decrypted),
-                "data": decrypted,
-            }
-            count_img += 1
-
-    # Videos
-    for month_dir in sorted(WX_DATA_DIR.glob("cache/*/Sns/Video")):
-        for f in sorted(month_dir.rglob("*")):
-            if not f.is_file() or f.stat().st_size < 100:
-                continue
-            data = f.read_bytes()
-            # Video files may also be V2 encrypted or plain
-            decrypted = _decrypt_v2(data)
-            if decrypted and len(decrypted) > 100:
-                lid = _make_local_id(str(f))
-                _media_index[lid] = {
-                    "path": str(f),
-                    "type": "video",
-                    "width": 0,
-                    "height": 0,
-                    "size": len(decrypted),
-                    "data": decrypted,
-                }
-                count_vid += 1
-            elif data[:4] in (b'\x00\x00\x00\x1c', b'\x00\x00\x00\x20', b'\x00\x00\x00\x18'):
-                # MP4 container (ftyp box)
-                lid = _make_local_id(str(f))
-                _media_index[lid] = {
-                    "path": str(f),
-                    "type": "video",
-                    "width": 0,
-                    "height": 0,
-                    "size": len(data),
-                    "data": data,
-                }
-                count_vid += 1
-
-    print(f"[image_proxy] Media index built: {count_img} images, {count_vid} videos")
-    _index_built = True
-
-
-def get_media_by_id(local_id: str) -> Optional[dict]:
-    """根据本地 ID 获取媒体数据"""
-    build_media_index()
-    return _media_index.get(local_id)
-
-
-def get_all_media(media_type: str = "image") -> list[dict]:
-    """获取所有媒体的元数据列表（不含实际数据）"""
-    build_media_index()
-    result = []
-    for lid, info in _media_index.items():
-        if info["type"] == media_type:
-            result.append({
-                "local_id": lid,
-                "type": info["type"],
-                "width": info["width"],
-                "height": info["height"],
-                "size": info["size"],
-            })
-    return result
-
-
-# ─── CDN 代理（兜底） ────────────────────────────────
+# ─── ISAAC-64 CDN 解密（通过 WeFlow WASM） ──────────
 
 _ctx = ssl.create_default_context()
 _ctx.check_hostname = False
 _ctx.verify_mode = ssl.CERT_NONE
 
-_CDN_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-}
+_NATIVE_DIR = _this_file.parent / "native"
+_HELPER_JS = _NATIVE_DIR / "weflow_wasm_keystream.js"
 
 
-def _fetch_cdn(url: str) -> Optional[bytes]:
-    cache_file = CACHE_DIR / hashlib.md5(url.encode()).hexdigest()[:2] / hashlib.md5(url.encode()).hexdigest()
-    if cache_file.exists() and cache_file.stat().st_size > 100:
-        return cache_file.read_bytes()
-    urls_to_try = [url]
-    if url.startswith("http://"):
-        urls_to_try.append("https://" + url[7:])
-    if "szmmsns.qpic.cn" in url:
-        urls_to_try.append(url.replace("szmmsns.qpic.cn", "shmmsns.qpic.cn"))
-    for try_url in urls_to_try:
-        try:
-            req = urllib.request.Request(try_url, headers=_CDN_HEADERS)
-            resp = urllib.request.urlopen(req, timeout=8, context=_ctx)
-            data = resp.read()
-            if len(data) > 100 and (data[:2] == b'\xff\xd8' or data[:4] == b'\x89PNG'):
-                if len(data) < 8000 and data[:4] == b'\x89PNG':
-                    continue
-                cache_file.parent.mkdir(parents=True, exist_ok=True)
-                cache_file.write_bytes(data)
+def _wasm_keystream(key: str, size: int) -> bytes:
+    """Generate ISAAC-64 keystream using WeFlow's WASM via Node.js CLI"""
+    import base64
+
+    if not _HELPER_JS.exists():
+        raise RuntimeError(f"WASM helper not found: {_HELPER_JS}")
+
+    # Use CLI mode (simpler, no stdio pipe issues on Windows)
+    creationflags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+    result = subprocess.run(
+        ["node", str(_HELPER_JS), str(key), str(size)],
+        capture_output=True, timeout=30,
+        creationflags=creationflags,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"WASM failed: {result.stderr.decode()[:200]}")
+    return base64.b64decode(result.stdout.strip())
+
+
+def _fix_cdn_url(url: str, token: str, is_video: bool = False) -> str:
+    """Fix CDN URL: http→https, /150→/0, append token"""
+    fixed = url.replace('http://', 'https://')
+    if not is_video:
+        fixed = re.sub(r'/150($|\?)', r'/0\1', fixed)
+    # Append token
+    sep = '&' if '?' in fixed else '?'
+    if is_video:
+        # Video: token goes first
+        base = fixed.split('?')[0]
+        existing = fixed.split('?')[1] if '?' in fixed else ''
+        fixed = f"{base}?token={token}&idx=1&{existing}" if existing else f"{base}?token={token}&idx=1"
+    else:
+        fixed = f"{fixed}{sep}token={token}&idx=1"
+    return fixed
+
+
+def _download_and_decrypt_cdn(url: str, token: str, key: int, is_video: bool = False) -> Optional[bytes]:
+    """Download from CDN and decrypt with ISAAC-64 (WASM)"""
+    fixed_url = _fix_cdn_url(url, token, is_video)
+
+    headers = {
+        'User-Agent': 'MicroMessenger Client',
+        'Accept': '*/*',
+        'Connection': 'keep-alive',
+    }
+    if not is_video:
+        headers['Accept-Encoding'] = 'gzip, deflate, br'
+
+    try:
+        req = urllib.request.Request(fixed_url, headers=headers)
+        resp = urllib.request.urlopen(req, timeout=15, context=_ctx)
+        data = resp.read()
+
+        # Handle gzip
+        if data[:2] == b'\x1f\x8b':
+            try:
+                data = gzip.decompress(data)
+            except Exception:
+                pass
+
+        # Check if already valid image (no decryption needed)
+        if not is_video:
+            if data[:3] == b'\xff\xd8\xff' or data[:8] == b'\x89PNG\r\n\x1a\n':
                 return data
-        except Exception:
-            continue
-    return None
+        else:
+            if len(data) > 8 and data[4:8] == b'ftyp':
+                return data
+
+        # Decrypt with ISAAC-64 via WASM
+        x_enc = resp.headers.get('x-Enc', resp.headers.get('x-enc', '0'))
+        if key > 0 and (x_enc == '1' or (not is_video and data[:3] != b'\xff\xd8\xff')):
+            try:
+                ks = _wasm_keystream(str(key), len(data) if not is_video else min(131072, len(data)))
+                if is_video:
+                    result = bytearray(data)
+                    n = min(len(ks), len(result))
+                    for i in range(n):
+                        result[i] ^= ks[i]
+                    data = bytes(result)
+                else:
+                    data = bytes(a ^ b for a, b in zip(data, ks))
+            except Exception as e:
+                print(f"[image_proxy] WASM decrypt failed: {e}")
+                return None
+
+        # Validate
+        if is_video:
+            if len(data) > 8 and data[4:8] == b'ftyp':
+                return data
+        else:
+            if data[:3] == b'\xff\xd8\xff' or data[:8] == b'\x89PNG\r\n\x1a\n':
+                return data
+            if data[:4] == b'RIFF' and len(data) > 12 and data[8:12] == b'WEBP':
+                return data
+
+        # Return anyway if reasonably sized
+        if len(data) > 1000:
+            return data
+        return None
+    except Exception:
+        return None
+
+
+# ─── 本地缓存索引 ────────────────────────────────────
+
+_media_index: dict = {}  # local_id -> {path, type, width, height, size, data}
+
+
+def get_media_by_id(local_id: str) -> Optional[dict]:
+    return _media_index.get(local_id)
+
+
+def get_all_media(media_type: str = "image") -> list[dict]:
+    return [{"local_id": lid, "type": info["type"], "width": info["width"],
+             "height": info["height"], "size": info["size"]}
+            for lid, info in _media_index.items() if info["type"] == media_type]
+
+
+# ─── 持久缓存 ────────────────────────────────────────
+
+def _cache_path(key_str: str) -> Path:
+    h = hashlib.md5(key_str.encode()).hexdigest()
+    return CACHE_DIR / h[:2] / h
 
 
 # ─── 主入口 ──────────────────────────────────────────
 
-def fetch_image(url: str = "", local_id: str = "", **kwargs) -> Optional[bytes]:
-    """获取图片：优先本地 ID → CDN 兜底"""
-    # 1. 本地 ID 直接获取
+def fetch_image(url: str = "", local_id: str = "",
+                token: str = "", key: int = 0,
+                is_video: bool = False, **kwargs) -> Optional[bytes]:
+    """
+    Fetch image/video with multiple strategies:
+    1. Local ID (pre-decrypted)
+    2. Persistent cache
+    3. CDN download + ISAAC-64 decrypt
+    """
+    # 1. Local ID
     if local_id:
-        info = get_media_by_id(local_id)
-        if info and info["data"]:
+        info = _media_index.get(local_id)
+        if info and info.get("data"):
             return info["data"]
 
-    # 2. CDN 兜底
+    # 2. Persistent cache
+    cache_key = f"{url}|{token}|{key}"
+    cache_file = _cache_path(cache_key)
+    if cache_file.exists() and cache_file.stat().st_size > 100:
+        return cache_file.read_bytes()
+
+    # 3. CDN download + decrypt
+    if url and token and key:
+        data = _download_and_decrypt_cdn(url, token, key, is_video)
+        if data:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_bytes(data)
+            return data
+
+    # 4. Try CDN without decrypt (some images aren't encrypted)
     if url:
-        return _fetch_cdn(url)
+        try:
+            fixed = url.replace('http://', 'https://')
+            if token:
+                sep = '&' if '?' in fixed else '?'
+                fixed = f"{fixed}{sep}token={token}&idx=1"
+            req = urllib.request.Request(fixed, headers={
+                'User-Agent': 'MicroMessenger Client', 'Accept': '*/*',
+            })
+            resp = urllib.request.urlopen(req, timeout=10, context=_ctx)
+            data = resp.read()
+            if data[:2] == b'\xff\xd8' or data[:4] == b'\x89PNG':
+                cache_file.parent.mkdir(parents=True, exist_ok=True)
+                cache_file.write_bytes(data)
+                return data
+        except Exception:
+            pass
 
     return None
 
 
 def get_cache_stats() -> dict:
-    build_media_index()
     total_cached = sum(1 for f in CACHE_DIR.rglob("*") if f.is_file())
     cache_size = sum(f.stat().st_size for f in CACHE_DIR.rglob("*") if f.is_file())
     n_images = sum(1 for v in _media_index.values() if v["type"] == "image")

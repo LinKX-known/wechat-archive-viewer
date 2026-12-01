@@ -275,6 +275,10 @@ class SnsService:
         if loc and loc.group(1):
             result["location"] = loc.group(1)
 
+        # Extract video enc key from outer <enc key="..."> tag
+        enc_key_match = re.search(r'<enc\s+key="(\d+)"', xml)
+        video_enc_key = int(enc_key_match.group(1)) if enc_key_match else 0
+
         for block in re.findall(r'<media>([\s\S]*?)</media>', xml):
             mt = re.search(r'<type>(\d+)</type>', block)
             media_type = mt.group(1) if mt else "2"
@@ -282,6 +286,30 @@ class SnsService:
             thumb_m = re.search(r'<thumb[^>]*>(https?://[^<]+)</thumb>', block)
             size_m = re.search(r'<size\s+width="(\d+)"\s+height="(\d+)"(?:\s+totalSize="(\d+)")?', block)
             md5_m = re.search(r'<url[^>]*md5="([^"]*)"', block)
+            # Extract token and key from url tag attributes
+            url_tag = re.search(r'<url([^>]*)>', block)
+            token = ""
+            isaac_key = 0
+            if url_tag:
+                token_m = re.search(r'token="([^"]*)"', url_tag.group(1))
+                key_m = re.search(r'key="([^"]*)"', url_tag.group(1))
+                if token_m:
+                    token = token_m.group(1)
+                if key_m:
+                    try:
+                        isaac_key = int(key_m.group(1))
+                    except ValueError:
+                        pass
+            # Also check for <token> and <key> child elements
+            if not token:
+                token_m2 = re.search(r'<token>([^<]*)</token>', block)
+                if token_m2:
+                    token = token_m2.group(1)
+            if not isaac_key:
+                key_m2 = re.search(r'<key>(\d+)</key>', block)
+                if key_m2:
+                    isaac_key = int(key_m2.group(1))
+
             item = {
                 "url": url_m.group(1) if url_m else None,
                 "thumb": thumb_m.group(1) if thumb_m else None,
@@ -290,8 +318,14 @@ class SnsService:
                 "size": int(size_m.group(3)) if size_m and size_m.group(3) else 0,
                 "md5": md5_m.group(1) if md5_m else "",
                 "local_id": "",
+                "token": token,
+                "key": isaac_key,
             }
-            if media_type == "6":
+
+            if media_type == "6" or "snsvideodownload" in (url_m.group(1) if url_m else ""):
+                # Video: use enc key from outer XML if available
+                item["key"] = video_enc_key if video_enc_key else isaac_key
+                item["is_video"] = True
                 result["videos"].append(item)
             else:
                 result["images"].append(item)

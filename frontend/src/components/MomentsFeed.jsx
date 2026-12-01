@@ -230,18 +230,42 @@ function MomentCard({ item, formatTime, index }) {
         <p className="text-sm text-slate-300 leading-relaxed mb-3 whitespace-pre-wrap break-words">{item.text}</p>
       )}
 
-      {/* 图片提示 - 不直接显示图片避免错配 */}
+      {/* 图片 */}
       {item.images.length > 0 && (
-        <p className="text-[10px] text-slate-500 mb-2">
-          📷 {item.images.length} 张图片
-        </p>
+        <div className={`grid gap-1.5 mb-3 ${
+          item.images.length === 1 ? 'grid-cols-1 max-w-[280px]' :
+          item.images.length <= 4 ? 'grid-cols-2' : 'grid-cols-3'
+        }`}>
+          {item.images.slice(0, 9).map((img, j) => {
+            const src = proxyImageUrl(img.url || img.thumb, img.width, img.height, img.size, img.local_id, img.token, img.key, false);
+            if (!src) return null;
+            return (
+              <div key={j} className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+                   style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
+                   onClick={() => window.open(src, '_blank')}>
+                <img src={src} alt="" className="w-full h-full object-cover" loading="lazy"
+                     onError={e => { e.target.parentElement.innerHTML = '<div class=\'flex items-center justify-center h-full text-slate-600 text-[10px]\'>无法加载</div>'; }} />
+              </div>
+            );
+          })}
+        </div>
       )}
 
-      {/* 视频提示 */}
+      {/* 视频 */}
       {item.videos.length > 0 && (
-        <p className="text-[10px] text-slate-500 mb-2">
-          🎬 {item.videos.length} 个视频
-        </p>
+        <div className="mb-3 space-y-2">
+          {item.videos.map((v, j) => {
+            const vidSrc = proxyImageUrl(v.url, v.width, v.height, v.size, v.local_id, v.token, v.key, true);
+            if (!vidSrc) return null;
+            return (
+              <div key={j} className="rounded-lg overflow-hidden" style={{ background: '#000', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <video controls preload="metadata" className="w-full max-h-80">
+                  <source src={vidSrc} type="video/mp4" />
+                </video>
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {/* Location */}

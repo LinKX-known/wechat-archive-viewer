@@ -76,10 +76,13 @@ export function getExportUrl(username = null, startTime = null, endTime = null, 
   return url;
 }
 
-export function proxyImageUrl(originalUrl, width = 0, height = 0, size = 0, localId = '') {
+export function proxyImageUrl(originalUrl, width = 0, height = 0, size = 0, localId = '', token = '', key = 0, isVideo = false) {
   if (localId) return `${BASE}/media/${localId}`;
   if (!originalUrl) return '';
   let url = `${BASE}/image-proxy?url=${encodeURIComponent(originalUrl)}`;
+  if (token) url += `&token=${encodeURIComponent(token)}`;
+  if (key) url += `&key=${key}`;
+  if (isVideo) url += `&is_video=true`;
   if (width) url += `&width=${width}`;
   if (height) url += `&height=${height}`;
   if (size) url += `&size=${size}`;
