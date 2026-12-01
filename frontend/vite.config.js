@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
-  base: '/wechat-archive-viewer/',
+  // 本地开发用 /，构建部署用 /wechat-archive-viewer/
+  base: command === 'build' ? '/wechat-archive-viewer/' : '/',
   server: {
     port: 3000,
     proxy: {
@@ -13,4 +14,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))
