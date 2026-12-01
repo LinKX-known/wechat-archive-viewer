@@ -157,7 +157,7 @@ def _ensure_wasm_process():
 
 def _wasm_keystream(key: str, size: int) -> bytes:
     """Generate ISAAC-64 keystream using WeFlow's WASM via long-lived Node.js stdio"""
-    global _wasm_request_id
+    global _wasm_request_id, _wasm_process
     import base64
 
     with _wasm_lock:
