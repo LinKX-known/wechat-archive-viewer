@@ -230,10 +230,28 @@ async def snapshot_take():
     return {"saved": bool(p), "file": p.name if p else None}
 
 
+@router.get("/snapshots/history")
+async def snapshot_history(limit: int = Query(200, ge=1, le=2000)):
+    """朋友圈总数变化历史（可发现数据减少的时刻）"""
+    from app.services.snapshot_service import get_history
+    return get_history(limit=limit)
+
+
 @router.post("/sync/trigger")
 async def sync_trigger():
     """手动触发同步"""
     return sync_service.manual_sync()
+
+
+@router.post("/sync/auto")
+async def sync_auto(enable: bool = Query(True, description="true=开启后台自动同步，false=关闭")):
+    """开关后台自动同步（恢复数据时开启：微信一写库就自动重新解密并合并）"""
+    if enable:
+        sync_service.start(auto=True)
+        return {"auto": True, "message": "后台监控已开启，微信写入后会自动同步"}
+    else:
+        sync_service.stop()
+        return {"auto": False, "message": "后台监控已关闭"}
 
 
 @router.get("/sync/stream")

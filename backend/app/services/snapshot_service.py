@@ -90,7 +90,54 @@ def take_snapshot(force: bool = False) -> Optional[Path]:
         size_mb = out.stat().st_size / 1024 / 1024
         print(f"[snapshot] saved {len(rows)} rows -> {out.name} ({size_mb:.1f}MB)")
         _prune()
+        _append_history(len(rows))
         return out
+
+
+HISTORY_FILE = SNAP_DIR / "count_history.jsonl"
+
+
+def _append_history(row_count: int):
+    """记录每次观察到的行数，用于发现'数量下降'（数据被清理）的时刻"""
+    try:
+        from datetime import datetime
+        rec = {"ts": datetime.now().isoformat(timespec='seconds'), "rows": row_count}
+        # 与上一次对比
+        prev = None
+        if HISTORY_FILE.exists():
+            try:
+                with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
+                    lines = [l for l in f if l.strip()]
+                if lines:
+                    prev = json.loads(lines[-1]).get("rows")
+            except Exception:
+                pass
+        if prev is not None and row_count < prev:
+            rec["delta"] = row_count - prev
+            rec["warning"] = "count_decreased"
+            print(f"[snapshot] ⚠️ 朋友圈总数下降: {prev} -> {row_count} ({row_count-prev})")
+        with open(HISTORY_FILE, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception as e:
+        print(f"[snapshot] history write failed: {e}")
+
+
+def get_history(limit: int = 200) -> list:
+    out = []
+    if HISTORY_FILE.exists():
+        try:
+            with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        out.append(json.loads(line))
+                    except Exception:
+                        continue
+        except Exception:
+            pass
+    return out[-limit:]
 
 
 def _prune():

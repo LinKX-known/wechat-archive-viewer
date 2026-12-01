@@ -55,22 +55,31 @@ class SyncService:
         self._on_sync_complete = callback
 
     def start(self, auto: bool = False):
-        """Start the file watcher in a background thread.
-        auto=False (default): only manual triggers work — maximum stability.
-        auto=True: enable background polling every 5 min."""
-        if self._running:
+        """Start the file watcher.
+        auto=False (default): manual triggers only — max stability.
+        auto=True: background polling (every 5s check, 5min decrypt cooldown).
+        Calling again with auto=True upgrades an already-running manual instance."""
+        if self._running and (self._auto_mode or not auto):
             return
+        if self._running and auto and not self._auto_mode:
+            # upgrade manual -> auto
+            self._auto_mode = True
+            self.status = "watching"
+            self._thread = threading.Thread(target=self._watch_loop, daemon=True)
+            self._thread.start()
+            print("[sync] Upgraded to AUTO watch mode")
+            return
+
         self._running = True
-        self.status = "watching" if auto else "ready"
         self._auto_mode = auto
+        self.status = "watching" if auto else "ready"
         if auto:
             self._thread = threading.Thread(target=self._watch_loop, daemon=True)
             self._thread.start()
-            print(f"[sync] Auto-watch started (poll every 5s, decrypt cooldown 5min)")
+            print("[sync] Auto-watch started (poll 5s, decrypt cooldown 5min)")
         else:
-            # Take snapshot so manual_sync can diff correctly
             self._file_snapshots = self._take_snapshot()
-            print(f"[sync] Manual mode - {len(self._file_snapshots)} files tracked, no auto-decrypt")
+            print(f"[sync] Manual mode - {len(self._file_snapshots)} files tracked")
 
     def stop(self):
         self._running = False
