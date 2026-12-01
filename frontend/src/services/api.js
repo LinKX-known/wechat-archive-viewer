@@ -40,8 +40,38 @@ export async function searchContacts(q, limit = 20) {
   return res.json();
 }
 
-export async function fetchMoments(limit = 50) {
-  const res = await fetch(`${BASE}/moments?limit=${limit}`);
+export async function fetchMoments(limit = 50, offset = 0, username = null, startTime = null, endTime = null) {
+  let url = `${BASE}/moments?limit=${limit}&offset=${offset}`;
+  if (username) url += `&username=${encodeURIComponent(username)}`;
+  if (startTime) url += `&start_time=${startTime}`;
+  if (endTime) url += `&end_time=${endTime}`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch moments: ${res.status}`);
   return res.json();
+}
+
+export async function fetchMomentUsers() {
+  const res = await fetch(`${BASE}/moments/users`);
+  if (!res.ok) throw new Error(`Failed to fetch moment users: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchMomentsSummary(username = null, startTime = null, endTime = null) {
+  let url = `${BASE}/moments/summary`;
+  const params = [];
+  if (username) params.push(`username=${encodeURIComponent(username)}`);
+  if (startTime) params.push(`start_time=${startTime}`);
+  if (endTime) params.push(`end_time=${endTime}`);
+  if (params.length) url += '?' + params.join('&');
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch summary: ${res.status}`);
+  return res.json();
+}
+
+export function getExportUrl(username = null, startTime = null, endTime = null, limit = 500) {
+  let url = `${BASE}/moments/export?limit=${limit}`;
+  if (username) url += `&username=${encodeURIComponent(username)}`;
+  if (startTime) url += `&start_time=${startTime}`;
+  if (endTime) url += `&end_time=${endTime}`;
+  return url;
 }

@@ -71,6 +71,48 @@ async def chat(req: ChatRequest):
 # ─── 朋友圈 ──────────────────────────────────────────
 
 @router.get("/moments")
-async def get_moments(limit: int = Query(50, ge=1, le=200)):
-    """获取朋友圈时间线"""
-    return sns_service.get_moments(limit=limit)
+async def get_moments(
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    username: Optional[str] = None,
+    start_time: Optional[int] = None,
+    end_time: Optional[int] = None,
+):
+    """获取朋友圈时间线（含点赞、评论、图片）"""
+    return sns_service.get_moments(
+        limit=limit, offset=offset,
+        username=username, start_time=start_time, end_time=end_time,
+    )
+
+
+@router.get("/moments/users")
+async def get_moment_users():
+    """获取发过朋友圈的用户列表"""
+    return sns_service.get_moment_users()
+
+
+@router.get("/moments/summary")
+async def get_moments_summary(
+    username: Optional[str] = None,
+    start_time: Optional[int] = None,
+    end_time: Optional[int] = None,
+):
+    """朋友圈汇总统计"""
+    return sns_service.get_moments_summary(
+        username=username, start_time=start_time, end_time=end_time,
+    )
+
+
+@router.get("/moments/export")
+async def export_moments(
+    username: Optional[str] = None,
+    start_time: Optional[int] = None,
+    end_time: Optional[int] = None,
+    limit: int = Query(500, ge=1, le=2000),
+):
+    """导出朋友圈为 HTML"""
+    from fastapi.responses import HTMLResponse
+    html = sns_service.export_moments_html(
+        username=username, start_time=start_time, end_time=end_time, limit=limit,
+    )
+    return HTMLResponse(content=html)
