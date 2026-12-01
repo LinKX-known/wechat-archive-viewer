@@ -118,7 +118,10 @@ export default function MomentsFeed() {
     window.open(getExportUrl(selectedUser), '_blank');
   }
 
-  const selectedUserInfo = users.find(u => u.username === selectedUser);
+  const selectedUserInfo = users.find(u => {
+    const uid = u.usernames ? u.usernames.join(',') : u.username;
+    return uid === selectedUser;
+  });
 
   return (
     <div className="flex h-full">
@@ -177,11 +180,14 @@ export default function MomentsFeed() {
           <div className="px-3 py-1.5">
             <span className="text-[9px] text-slate-500 uppercase tracking-wider">好友 ({users.length})</span>
           </div>
-          {users.map(u => (
+          {users.map(u => {
+            // Support merged users: use comma-separated wxids for filtering
+            const userId = u.usernames ? u.usernames.join(',') : u.username;
+            return (
             <button key={u.username}
-              onClick={() => setSelectedUser(selectedUser === u.username ? null : u.username)}
+              onClick={() => setSelectedUser(selectedUser === userId ? null : userId)}
               className={`w-full flex items-center gap-2 px-3 py-2 transition-all text-left ${
-                selectedUser === u.username ? 'session-selected' : 'hover:bg-white/5'
+                selectedUser === userId ? 'session-selected' : 'hover:bg-white/5'
               }`}>
               <div className="w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-bold text-emerald-400 flex-shrink-0 overflow-hidden"
                    style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(99,102,241,0.2))', border: '1px solid rgba(255,255,255,0.1)' }}>
@@ -194,11 +200,12 @@ export default function MomentsFeed() {
                 <p className="text-xs text-slate-200 truncate">{u.nick_name}</p>
                 <p className="text-[9px] text-slate-500">{u.post_count}条动态</p>
               </div>
-              {selectedUser === u.username && (
+              {selectedUser === userId && (
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
               )}
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
 

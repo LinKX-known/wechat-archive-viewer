@@ -148,11 +148,37 @@ class SnsService:
         """).fetchall()
         conn.close()
         contact_map = self._get_contact_map()
-        self._all_users = [{
-            "username": r[0], "nick_name": contact_map.get(r[0], {}).get("nick_name", r[0]),
-            "avatar": contact_map.get(r[0], {}).get("avatar", ""),
-            "post_count": r[1], "first_post": r[2], "last_post": r[3],
-        } for r in rows]
+
+        # Merge users with the same display name (e.g. multiple wxids for same person)
+        merged = {}  # display_name -> {usernames: [], post_count, first_post, last_post, avatar}
+        for r in rows:
+            uname = r[0]
+            cinfo = contact_map.get(uname, {})
+            display_name = cinfo.get("nick_name", uname)
+            avatar = cinfo.get("avatar", "")
+
+            if display_name in merged:
+                m = merged[display_name]
+                m["usernames"].append(uname)
+                m["post_count"] += r[1]
+                if r[2] and (m["first_post"] is None or r[2] < m["first_post"]):
+                    m["first_post"] = r[2]
+                if r[3] and (m["last_post"] is None or r[3] > m["last_post"]):
+                    m["last_post"] = r[3]
+                if avatar and not m["avatar"]:
+                    m["avatar"] = avatar
+            else:
+                merged[display_name] = {
+                    "username": uname,  # primary wxid (highest post count)
+                    "usernames": [uname],  # all wxids
+                    "nick_name": display_name,
+                    "avatar": avatar,
+                    "post_count": r[1],
+                    "first_post": r[2],
+                    "last_post": r[3],
+                }
+
+        self._all_users = sorted(merged.values(), key=lambda x: x["post_count"], reverse=True)
 
     def _get_contact_map(self) -> dict:
         if self._contact_cache is not None:
@@ -280,7 +306,9 @@ class SnsService:
 
         data = self._all_moments
         if username:
-            data = [m for m in data if m["user_name"] == username]
+            # Support comma-separated multiple usernames (for merged users)
+            usernames = set(username.split(","))
+            data = [m for m in data if m["user_name"] in usernames]
         return data[offset:offset + limit]
 
     def get_moment_users(self) -> list[dict]:
