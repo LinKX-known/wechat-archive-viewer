@@ -26,3 +26,11 @@ verify_data.py
 # Decrypted data (NEVER commit)
 decrypted/
 all_keys.json
+logs/
+_backup_*/
+tmp_*/
+*.db
+*.db-wal
+*.db-shm
+fresh_sns.db
+sns_wal_decrypted.db
