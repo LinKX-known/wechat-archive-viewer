@@ -1,0 +1,10 @@
+﻿start 20:23:05
+connecting phone ...
+copying cache tree (depth<=3) ...
+  [cache] files=43 dirs=10
+  [cache\download] files=1 dirs=0
+  [cache\videocache] files=0 dirs=1
+  [cache\videocache\appbrand0] files=0 dirs=0
+  [cache\ad7937611ca1fba93f553fc1b8831e04] files=0 dirs=3
+  [cache\ad7937611ca1fba93f553fc1b8831e04\jsapi_temp] files=0 dirs=0
+  [cache\ad7937611ca1fba93f553fc1b8831e04\openapi_cache] files=48 dirs=0

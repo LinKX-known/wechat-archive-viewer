@@ -140,6 +140,171 @@ def get_history(limit: int = 200) -> list:
     return out[-limit:]
 
 
+# ============================================================
+# 以下为「防丢数据」的硬性保护, 不依赖人的记忆
+# ============================================================
+
+RAW_DIR = PROJECT_ROOT / "raw_archive"          # 微信原始加密库的存档
+RAW_DIR.mkdir(parents=True, exist_ok=True)
+MAX_RAW_ARCHIVES = 6
+
+BASELINE_FILE = SNAP_DIR / "user_baseline.json"  # 每用户条数基线
+
+
+def _wx_sns_dir() -> Optional[Path]:
+    """定位微信原始 sns 数据库目录"""
+    try:
+        from app.core.config import settings
+        for attr in ('db_storage', 'db_dir', 'wechat_db_dir'):
+            base = getattr(settings, attr, None)
+            if base:
+                p = Path(base) / 'sns'
+                if p.exists():
+                    return p
+                p2 = Path(base)
+                if (p2 / 'sns.db').exists():
+                    return p2
+    except Exception:
+        pass
+    cand = Path(r"C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\db_storage\sns")
+    return cand if cand.exists() else None
+
+
+def archive_raw_db() -> Optional[Path]:
+    """把微信【原始加密】的 sns.db + wal 复制存档。
+
+    这是最后一道保险: 即使解密逻辑出错或微信数据被清, 原始加密文件仍在。
+    按内容哈希去重, 只保留最近 MAX_RAW_ARCHIVES 份。
+    """
+    src = _wx_sns_dir()
+    if not src:
+        return None
+    db = src / 'sns.db'
+    if not db.exists():
+        return None
+
+    stamp_hash = _file_hash(db)
+    # 已存过同样内容就跳过
+    for existing in RAW_DIR.glob('sns_*.db'):
+        if existing.stem.split('_')[-1] == stamp_hash[:12]:
+            return None
+
+    from datetime import datetime
+    ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+    out = RAW_DIR / f"sns_{ts}_{stamp_hash[:12]}.db"
+    try:
+        import shutil
+        shutil.copy2(db, out)
+        wal = src / 'sns.db-wal'
+        if wal.exists() and wal.stat().st_size > 0:
+            shutil.copy2(wal, out.with_suffix('.db-wal'))
+    except Exception as e:
+        print(f"[archive] 原始库存档失败: {e}")
+        return None
+
+    print(f"[archive] 已存档微信原始加密库 -> {out.name} ({out.stat().st_size/1024/1024:.1f}MB)")
+    _prune_raw()
+    return out
+
+
+def _prune_raw():
+    files = sorted(RAW_DIR.glob('sns_*.db'))
+    for f in files[:-MAX_RAW_ARCHIVES]:
+        try:
+            f.unlink()
+            w = f.with_suffix('.db-wal')
+            if w.exists():
+                w.unlink()
+            print(f"[archive] 已清理旧存档 {f.name}")
+        except Exception:
+            pass
+
+
+def check_user_regression(user_counts: dict) -> list:
+    """对比每用户条数基线, 返回所有「减少」的用户。
+
+    用途: 微信清理或代码 bug 导致任何用户条数下降时, 立刻报警并留下记录。
+    """
+    drops = []
+    baseline = {}
+    if BASELINE_FILE.exists():
+        try:
+            baseline = json.loads(BASELINE_FILE.read_text(encoding='utf-8'))
+        except Exception:
+            baseline = {}
+
+    for user, cnt in user_counts.items():
+        old = baseline.get(user)
+        if old is not None and cnt < old:
+            drops.append({'user': user, 'before': old, 'after': cnt, 'delta': cnt - old})
+
+    # 更新基线: 只升不降(记录历史最高值), 这样任何下降都能被发现
+    changed = False
+    for user, cnt in user_counts.items():
+        old = baseline.get(user)
+        if old is None or cnt > old:
+            baseline[user] = cnt
+            changed = True
+    if changed:
+        try:
+            BASELINE_FILE.write_text(
+                json.dumps(baseline, ensure_ascii=False, indent=1), encoding='utf-8')
+        except Exception:
+            pass
+
+    if drops:
+        drops.sort(key=lambda d: d['delta'])
+        print(f"[ALERT] 检测到 {len(drops)} 个用户的动态数量下降!")
+        for d in drops[:20]:
+            print(f"[ALERT]   {d['user']}: {d['before']} -> {d['after']} ({d['delta']:+d})")
+        # 追加到下降日志
+        try:
+            from datetime import datetime
+            log = SNAP_DIR / "regression_log.jsonl"
+            with open(log, 'a', encoding='utf-8') as f:
+                f.write(json.dumps({
+                    'ts': datetime.now().isoformat(timespec='seconds'),
+                    'drops': drops,
+                }, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+    return drops
+
+
+def get_protection_status() -> dict:
+    """返回当前所有保护机制的状态, 便于自检"""
+    raw = sorted(RAW_DIR.glob('sns_*.db'))
+    snaps = sorted(SNAP_DIR.glob('sns_rows_*.jsonl.gz'))
+    hist = []
+    if HISTORY_FILE.exists():
+        try:
+            hist = [l for l in HISTORY_FILE.read_text(encoding='utf-8').splitlines() if l.strip()]
+        except Exception:
+            pass
+    reg = []
+    rl = SNAP_DIR / "regression_log.jsonl"
+    if rl.exists():
+        try:
+            reg = [l for l in rl.read_text(encoding='utf-8').splitlines() if l.strip()]
+        except Exception:
+            pass
+    baseline = {}
+    if BASELINE_FILE.exists():
+        try:
+            baseline = json.loads(BASELINE_FILE.read_text(encoding='utf-8'))
+        except Exception:
+            pass
+    return {
+        'raw_archives': len(raw),
+        'raw_archive_dir': str(RAW_DIR),
+        'snapshots': len(snaps),
+        'snapshot_dir': str(SNAP_DIR),
+        'count_history_entries': len(hist),
+        'regression_events': len(reg),
+        'baseline_users': len(baseline),
+    }
+
+
 def _prune():
     files = sorted(SNAP_DIR.glob("sns_rows_*.jsonl.gz"))
     for f in files[:-MAX_SNAPSHOTS]:

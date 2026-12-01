@@ -1,0 +1,178 @@
+2026-12-01 19:42:31 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:42:33 [PIL.Image] [DEBUG] [Image.py:421]  Importing PngImagePlugin
+2026-12-01 19:42:35 [wechatauto] [INFO] [guia.py:843]  布局校准完成（portrait）：sidebar_ratio=1.000, send_button_ratio=[0.78, 0.92, 0.995, 0.99]
+2026-12-01 19:42:35 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2034662, render=527644, rect=(1291, 0, 2562, 1526)
+2026-12-01 19:42:55 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:42:55 [wechatauto] [INFO] [guia.py:932]  已加载布局校准（portrait）：sidebar_ratio=1.000
+2026-12-01 19:42:55 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2034662, render=527644, rect=(1291, 0, 2562, 1526)
+2026-12-01 19:42:57 [wechatauto] [INFO] [accessibility.py:571]  热激活 UIA：PID=8792 Weixin.dll+0xb4aa448: 0 -> 1
+2026-12-01 19:42:57 [wechatauto] [INFO] [accessibility.py:579]  UIA 树已物化，已记录 gate RVA：Weixin.dll+0xb4aa448
+2026-12-01 19:42:57 [wechatauto] [DEBUG] [wx.py:1393]  进朋友圈前已唤醒 mmui 树
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:00 [wechatauto] [DEBUG] [uia_driver.py:186]  跳过重复 UIA 节点，避免控件树循环
+2026-12-01 19:43:06 [wechatauto] [DEBUG] [moment.py:474]  尝试定位朋友圈列表控件
+2026-12-01 19:43:06 [wechatauto] [DEBUG] [moment.py:491]  找到朋友圈时间线列表控件：mmui::TimeLineListView
+2026-12-01 19:43:34 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:43:34 [wechatauto] [INFO] [guia.py:932]  已加载布局校准（portrait）：sidebar_ratio=1.000
+2026-12-01 19:43:34 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2034662, render=527644, rect=(1291, 0, 2562, 1526)
+2026-12-01 19:43:39 [wechatauto] [DEBUG] [moment.py:474]  尝试定位朋友圈列表控件
+2026-12-01 19:43:39 [wechatauto] [DEBUG] [moment.py:491]  找到朋友圈时间线列表控件：mmui::TimeLineListView
+2026-12-01 19:44:03 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:44:03 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:44:15 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:44:16 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:44:17 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:44:19 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:29 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:45:29 [wechatauto] [INFO] [guia.py:932]  已加载布局校准（portrait）：sidebar_ratio=1.000
+2026-12-01 19:45:29 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2034662, render=527644, rect=(-31989, -32000, -30718, -30474)
+2026-12-01 19:45:34 [wechatauto] [DEBUG] [moment.py:474]  尝试定位朋友圈列表控件
+2026-12-01 19:45:34 [wechatauto] [DEBUG] [moment.py:491]  找到朋友圈时间线列表控件：mmui::TimeLineListView
+2026-12-01 19:45:34 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:36 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:37 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:38 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:39 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:40 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:42 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:43 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:44 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:45 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：2170,819
+2026-12-01 19:45:49 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:45:49 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:45:52 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:45:52 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:45:56 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:45:56 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:45:59 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:45:59 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:46:02 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:46:02 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:46:06 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:46:06 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:46:09 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:46:09 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:46:12 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:46:12 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:46:23 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:46:23 [wechatauto] [INFO] [guia.py:932]  已加载布局校准（portrait）：sidebar_ratio=1.000
+2026-12-01 19:46:23 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2034662, render=527644, rect=(1291, 0, 2562, 1526)
+2026-12-01 19:46:40 [wechatauto] [DEBUG] [wx.py:1393]  进朋友圈前已唤醒 mmui 树
+2026-12-01 19:47:26 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:47:26 [wechatauto] [INFO] [guia.py:921]  布局校准缺少 wide 档位配置，触发该档位校准
+2026-12-01 19:47:28 [PIL.Image] [DEBUG] [Image.py:421]  Importing PngImagePlugin
+2026-12-01 19:47:31 [wechatauto] [INFO] [guia.py:843]  布局校准完成（wide）：sidebar_ratio=0.220, send_button_ratio=[0.78, 0.92, 0.995, 0.99]
+2026-12-01 19:47:31 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2034662, render=527644, rect=(71, 40, 1549, 979)
+2026-12-01 19:47:33 [wechatauto] [DEBUG] [wx.py:1393]  进朋友圈前已唤醒 mmui 树
+2026-12-01 19:47:45 [wechatauto] [DEBUG] [wx.py:1393]  进朋友圈前已唤醒 mmui 树
+2026-12-01 19:47:46 [wechatauto] [DEBUG] [moment.py:474]  尝试定位朋友圈列表控件
+2026-12-01 19:47:46 [wechatauto] [DEBUG] [moment.py:491]  找到朋友圈时间线列表控件：mmui::TimeLineListView
+2026-12-01 19:47:48 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:47:48 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:47:52 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:47:52 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:47:55 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:47:55 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:47:59 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:47:59 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:48:03 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:48:03 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:48:07 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:48:07 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:48:10 [wechatauto] [DEBUG] [moment.py:1489]  前台激活兜底点击失败：'int' object is not subscriptable
+2026-12-01 19:48:10 [wechatauto] [WARNING] [moment.py:726]  微信未能在前台，滚轮已跳过（避免事件落到别的窗口）
+2026-12-01 19:51:56 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:51:56 [wechatauto] [INFO] [guia.py:932]  已加载布局校准（wide）：sidebar_ratio=0.220
+2026-12-01 19:51:56 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2034662, render=527644, rect=(-31989, -32000, -30511, -31061)
+2026-12-01 19:52:07 [wechatauto] [DEBUG] [moment.py:474]  尝试定位朋友圈列表控件
+2026-12-01 19:52:07 [wechatauto] [DEBUG] [moment.py:491]  找到朋友圈时间线列表控件：mmui::TimeLineListView
+2026-12-01 19:52:08 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:09 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:11 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:13 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:14 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:16 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:17 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:19 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:20 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:22 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:23 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:25 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:44 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:52:44 [wechatauto] [INFO] [guia.py:932]  已加载布局校准（wide）：sidebar_ratio=0.220
+2026-12-01 19:52:44 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2034662, render=527644, rect=(-31989, -32000, -30511, -31061)
+2026-12-01 19:52:49 [wechatauto] [DEBUG] [moment.py:474]  尝试定位朋友圈列表控件
+2026-12-01 19:52:49 [wechatauto] [DEBUG] [moment.py:491]  找到朋友圈时间线列表控件：mmui::TimeLineListView
+2026-12-01 19:52:49 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:51 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:52 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:54 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:55 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:57 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:52:58 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:53:00 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:53:02 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:53:03 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:53:05 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:53:06 [wechatauto] [WARNING] [moment.py:116]  滚轮落点不属于微信（进程 20216 != 8792），未移动光标也未滚动：1053,566
+2026-12-01 19:53:42 [wechatauto] [DEBUG] [guia.py:301]  WinInput 初始化，屏幕尺寸：2560x1600
+2026-12-01 19:53:42 [wechatauto] [WARNING] [guia.py:532]  未找到微信渲染子窗口，回退用主窗口矩形定位坐标
+2026-12-01 19:53:42 [wechatauto] [INFO] [guia.py:925]  布局配置与当前窗口尺寸差异过大，忽略并重新校准（wide 校准=1478 vs 当前=2175）
+2026-12-01 19:53:43 [PIL.Image] [DEBUG] [Image.py:421]  Importing PngImagePlugin
+2026-12-01 19:53:46 [wechatauto] [INFO] [guia.py:843]  布局校准完成（wide）：sidebar_ratio=0.220, send_button_ratio=[0.78, 0.92, 0.995, 0.99]
+2026-12-01 19:53:46 [wechatauto] [INFO] [guia.py:548]  WeChatGUI 初始化成功：hwnd=2497212, render=2497212, rect=(120, 60, 2295, 1440)
+2026-12-01 19:53:48 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:53:50 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:53:52 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:53:53 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:53:55 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:00 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:01 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:03 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:04 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:06 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:09 [wechatauto] [DEBUG] [moment.py:680]  未找到朋友圈窗口（mmui::SNSWindow）
+2026-12-01 19:54:12 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:13 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:15 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:16 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:18 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:21 [wechatauto] [DEBUG] [moment.py:680]  未找到朋友圈窗口（mmui::SNSWindow）
+2026-12-01 19:54:24 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:25 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:27 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:28 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:30 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:33 [wechatauto] [DEBUG] [moment.py:680]  未找到朋友圈窗口（mmui::SNSWindow）
+2026-12-01 19:54:36 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:37 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:39 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:40 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:42 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:45 [wechatauto] [DEBUG] [moment.py:680]  未找到朋友圈窗口（mmui::SNSWindow）
+2026-12-01 19:54:48 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:49 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:51 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:52 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:54 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:54:57 [wechatauto] [DEBUG] [moment.py:680]  未找到朋友圈窗口（mmui::SNSWindow）
+2026-12-01 19:55:00 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:01 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:03 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:04 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:06 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:09 [wechatauto] [DEBUG] [moment.py:680]  未找到朋友圈窗口（mmui::SNSWindow）
+2026-12-01 19:55:12 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:13 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:15 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:16 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:18 [wechatauto] [WARNING] [accessibility.py:584]  热激活 UIA 失败：1 个候选均未使 mmui 树物化（Weixin.dll）。
+2026-12-01 19:55:21 [wechatauto] [DEBUG] [moment.py:680]  未找到朋友圈窗口（mmui::SNSWindow）

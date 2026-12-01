@@ -139,8 +139,10 @@ class SnsService:
 
         # ---- 从快照补回被微信清理掉的历史帖子 ----
         try:
-            from app.services.snapshot_service import load_extra_rows, take_snapshot
-            # 先给当前库存一份快照（保护今后的数据）
+            from app.services.snapshot_service import load_extra_rows, take_snapshot, archive_raw_db
+            # 1) 先存档微信【原始加密库】——最后一道保险, 之后任何操作都不会丢原始数据
+            archive_raw_db()
+            # 2) 再给当前解密内容存一份快照
             take_snapshot()
             existing = set(m["tid"] for m in self._all_moments)
             extra = load_extra_rows(existing)
@@ -237,6 +239,15 @@ class SnsService:
         if total_missing:
             print(f"[sns_service] {total_missing} posts referenced in SnsTopItem_1 are no longer in SnsTimeLine "
                   f"({len(missing_by_user)} users affected)")
+
+        # ---- 数量下降自动报警(基线对比) ----
+        try:
+            from app.services.snapshot_service import check_user_regression
+            drops = check_user_regression({u["username"]: u["post_count"] for u in self._all_users})
+            if drops:
+                self._regression_drops = drops
+        except Exception as e:
+            print(f"[sns_service] regression check failed: {e}")
 
     def _get_contact_map(self) -> dict:
         if self._contact_cache is not None:

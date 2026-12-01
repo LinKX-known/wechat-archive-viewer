@@ -237,6 +237,39 @@ async def snapshot_history(limit: int = Query(200, ge=1, le=2000)):
     return get_history(limit=limit)
 
 
+@router.get("/protection/status")
+async def protection_status():
+    """数据保护机制自检：原始库存档 / 快照 / 计数历史 / 下降告警 / 基线"""
+    from app.services.snapshot_service import get_protection_status
+    return get_protection_status()
+
+
+@router.get("/protection/regressions")
+async def protection_regressions():
+    """历史下降事件记录"""
+    from pathlib import Path
+    from app.services.snapshot_service import SNAP_DIR
+    p = SNAP_DIR / "regression_log.jsonl"
+    out = []
+    if p.exists():
+        for line in p.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if line:
+                try:
+                    out.append(json.loads(line))
+                except Exception:
+                    pass
+    return out
+
+
+@router.post("/protection/archive-raw")
+async def protection_archive_raw():
+    """立即存档一份微信原始加密库"""
+    from app.services.snapshot_service import archive_raw_db
+    p = archive_raw_db()
+    return {"saved": bool(p), "file": p.name if p else None}
+
+
 @router.post("/sync/trigger")
 async def sync_trigger():
     """手动触发同步"""
