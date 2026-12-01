@@ -107,78 +107,129 @@ class SnsService:
         conn.close()
 
         contact_map = self._get_contact_map()
-        for r in rows:
-            content_xml = r["content"] or ""
+
+        def _append_post(tid, uname, content_xml, from_snapshot=False):
             parsed = self._parse_xml(content_xml)
             ct_match = re.search(r"<createTime>(\d+)</createTime>", content_xml)
             create_time = int(ct_match.group(1)) if ct_match else 0
-            uname = r["user_name"]
             cinfo = contact_map.get(uname, {})
 
-            post_likes = likes_map.get(r["tid"], [])
+            post_likes = likes_map.get(tid, [])
             for lk in post_likes:
                 ci = contact_map.get(lk["username"], {})
                 lk["display_name"] = ci.get("nick_name", lk["nickname"] or lk["username"])
-            post_comments = comments_map.get(r["tid"], [])
+            post_comments = comments_map.get(tid, [])
             for cm in post_comments:
                 ci = contact_map.get(cm["username"], {})
                 cm["display_name"] = ci.get("nick_name", cm["nickname"] or cm["username"])
 
             self._all_moments.append({
-                "tid": r["tid"], "user_name": uname,
+                "tid": tid, "user_name": uname,
                 "nick_name": cinfo.get("nick_name", uname),
                 "avatar": cinfo.get("avatar", ""),
                 "create_time": create_time, "text": parsed["text"],
                 "images": parsed["images"], "videos": parsed["videos"],
                 "location": parsed["location"],
                 "likes": post_likes, "comments": post_comments,
+                "from_snapshot": from_snapshot,
             })
+
+        for r in rows:
+            _append_post(r["tid"], r["user_name"], r["content"] or "")
+
+        # ---- 从快照补回被微信清理掉的历史帖子 ----
+        try:
+            from app.services.snapshot_service import load_extra_rows, take_snapshot
+            # 先给当前库存一份快照（保护今后的数据）
+            take_snapshot()
+            existing = set(m["tid"] for m in self._all_moments)
+            extra = load_extra_rows(existing)
+            for item in extra:
+                _append_post(item["tid"], item["u"], item["c"], from_snapshot=True)
+            if extra:
+                self._all_moments.sort(key=lambda m: m.get("create_time") or 0, reverse=True)
+        except Exception as e:
+            print(f"[sns_service] snapshot restore failed: {e}")
 
     def _preload_users(self):
         if not self.sns_db.exists():
             return
         conn = sqlite3.connect(str(self.sns_db))
-        rows = conn.execute("""
-            SELECT user_name, COUNT(*) as cnt,
-                   MIN(CAST(SUBSTR(content, INSTR(content, '<createTime>') + 12,
-                       INSTR(SUBSTR(content, INSTR(content, '<createTime>') + 12), '</') - 1) AS INTEGER)) as fp,
-                   MAX(CAST(SUBSTR(content, INSTR(content, '<createTime>') + 12,
-                       INSTR(SUBSTR(content, INSTR(content, '<createTime>') + 12), '</') - 1) AS INTEGER)) as lp
-            FROM SnsTimeLine GROUP BY user_name ORDER BY cnt DESC
-        """).fetchall()
+        conn.text_factory = bytes
+
+        def _ds(v):
+            return v.decode('utf-8', errors='replace') if isinstance(v, bytes) else (v or '')
+
+        # ---- 计算"已被微信清理、且快照里也没有"的条数 ----
+        existing_tids = set(t for (t,) in conn.execute("SELECT tid FROM SnsTimeLine").fetchall())
+        loaded_tids = set(m["tid"] for m in self._all_moments)   # 含快照补回的
+        missing_by_user = {}
+        if existing_tids:
+            lo, hi = min(existing_tids), max(existing_tids)
+            span = hi - lo
+            valid_lo, valid_hi = lo - int(span * 0.1), hi + int(span * 0.1)
+            try:
+                for tid, uname, _ct in conn.execute(
+                    "SELECT tid, username, create_time FROM SnsTopItem_1"
+                ).fetchall():
+                    if tid in loaded_tids:
+                        continue
+                    if not (valid_lo <= tid <= valid_hi):
+                        continue  # 非本表 ID 空间，忽略
+                    u = _ds(uname)
+                    missing_by_user[u] = missing_by_user.get(u, 0) + 1
+            except Exception as e:
+                print(f"[sns_service] SnsTopItem scan failed: {e}")
+
         conn.close()
         contact_map = self._get_contact_map()
 
-        # Each wxid is a SEPARATE account entry (do NOT merge same-name users).
-        # Disambiguate duplicates by appending the WeChat nickname in parentheses.
+        # ---- 用户统计: 直接按已合并(含快照)的动态聚合, 保证与界面显示一致 ----
+        agg = {}
+        for m in self._all_moments:
+            u = m["user_name"]
+            a = agg.get(u)
+            if a is None:
+                a = {"cnt": 0, "fp": None, "lp": None}
+                agg[u] = a
+            a["cnt"] += 1
+            ct = m.get("create_time") or 0
+            if ct:
+                if a["fp"] is None or ct < a["fp"]:
+                    a["fp"] = ct
+                if a["lp"] is None or ct > a["lp"]:
+                    a["lp"] = ct
+
         from collections import Counter
         name_counts = Counter(
-            contact_map.get(r[0], {}).get("nick_name", r[0]) for r in rows
+            contact_map.get(uname, {}).get("nick_name", uname) for uname in agg
         )
 
         self._all_users = []
-        for r in rows:
-            uname = r[0]
+        for uname, a in agg.items():
             cinfo = contact_map.get(uname, {})
             display = cinfo.get("nick_name", uname)
-            # If multiple accounts share the same display name, add the raw nick to distinguish
-            if name_counts[display] > 1 and cinfo.get("nick_name"):
-                pass  # already using nick_name; remark may collide, so append wxid suffix marker
             label = display
             if name_counts[display] > 1:
-                # Append last 6 chars of wxid to make entries unique & traceable
                 label = f"{display}·{uname[-6:]}"
 
             self._all_users.append({
                 "username": uname,
-                "usernames": [uname],  # single account per entry
+                "usernames": [uname],
                 "nick_name": label,
                 "raw_nick_name": display,
                 "avatar": cinfo.get("avatar", ""),
-                "post_count": r[1],
-                "first_post": r[2],
-                "last_post": r[3],
+                "post_count": a["cnt"],
+                "first_post": a["fp"],
+                "last_post": a["lp"],
+                # 已被微信清理且快照未能补回的条数
+                "missing_count": missing_by_user.get(uname, 0),
             })
+
+        total_missing = sum(missing_by_user.values())
+        if total_missing:
+            print(f"[sns_service] {total_missing} posts referenced in SnsTopItem_1 are no longer in SnsTimeLine "
+                  f"({len(missing_by_user)} users affected)")
 
     def _get_contact_map(self) -> dict:
         if self._contact_cache is not None:

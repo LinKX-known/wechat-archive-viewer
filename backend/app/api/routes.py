@@ -209,6 +209,21 @@ async def sync_status():
     return sync_service.get_status()
 
 
+@router.get("/snapshots")
+async def snapshot_stats():
+    """朋友圈数据快照状态（防止微信清理导致永久丢失）"""
+    from app.services.snapshot_service import get_stats
+    return get_stats()
+
+
+@router.post("/snapshots/take")
+async def snapshot_take():
+    """立即保存一份当前数据快照"""
+    from app.services.snapshot_service import take_snapshot
+    p = take_snapshot(force=True)
+    return {"saved": bool(p), "file": p.name if p else None}
+
+
 @router.post("/sync/trigger")
 async def sync_trigger():
     """手动触发同步"""

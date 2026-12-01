@@ -34,3 +34,5 @@ tmp_*/
 *.db-shm
 fresh_sns.db
 sns_wal_decrypted.db
+backend/snapshots/
+snapshots/

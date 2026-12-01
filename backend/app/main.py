@@ -34,12 +34,17 @@ async def startup_preload():
     # 注册同步完成回调：重新加载内存数据
     def on_sync_complete():
         print("[sync] Reloading data after decrypt...")
+        # Snapshot the fresh data BEFORE reload, so future WeChat pruning can be undone
+        try:
+            from app.services.snapshot_service import take_snapshot
+            take_snapshot()
+        except Exception as e:
+            print(f"[sync] snapshot failed: {e}")
         # Reset SNS service to force reload
         sns_service._loaded = False
         sns_service._all_moments = []
         sns_service._all_users = []
         sns_service.preload()
-        # DB service reads directly from files, no reload needed
         print("[sync] Data reload triggered")
     sync_service.set_on_sync_complete(on_sync_complete)
     # Manual mode by default for maximum stability (no background decryption churn).

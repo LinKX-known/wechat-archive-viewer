@@ -15,6 +15,7 @@ export default function MomentsFeed() {
   const [showSummary, setShowSummary] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [stage, setStage] = useState('init');
   const offsetRef = useRef(0);
   const scrollRef = useRef(null);
   const loadingRef = useRef(false);
@@ -32,13 +33,16 @@ export default function MomentsFeed() {
   async function loadInitial() {
     try {
       setLoading(true);
+      setStage('start');
       const user = selectedUserRef.current;
       const m = activeMonthRef.current;
+      setStage('fetching');
       const [data, userList, monthList] = await Promise.all([
         fetchMoments(PAGE_SIZE, 0, user, m?.start_time, m?.end_time),
         fetchMomentUsers(),
         fetchMomentsMonths(user),
       ]);
+      setStage('gotData');
       setMoments(data);
       setUsers(userList);
       setMonths(monthList);
@@ -48,10 +52,15 @@ export default function MomentsFeed() {
       hasMoreRef.current = more;
       // total count for "已加载 X / 共 Y"
       try {
+        setStage('counting');
         const c = await fetchMomentsCount(user, m?.start_time, m?.end_time);
         setTotal(c.total);
-      } catch (e) { setTotal(data.length); }
-    } catch (err) { console.error(err); }
+        setStage('counted');
+      } catch (e) { setTotal(data.length); setStage('countErr:' + e.message); }
+    } catch (err) {
+      setStage('ERR:' + (err?.message || String(err)));
+      console.error(err);
+    }
     finally { setLoading(false); }
   }
 
@@ -104,6 +113,7 @@ export default function MomentsFeed() {
     hasMoreRef.current = true;
     setHasMore(true);
     setMoments([]);
+    setTotal(0);   // avoid showing stale global count while loading
     loadInitial();
   }, [selectedUser, activeMonth]);
 
@@ -232,7 +242,14 @@ export default function MomentsFeed() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-slate-200 truncate">{u.nick_name}</p>
-                <p className="text-[9px] text-slate-500">{u.post_count}条动态</p>
+                <p className="text-[9px] text-slate-500">
+                  {u.post_count}条动态
+                  {u.missing_count > 0 && (
+                    <span className="text-amber-500/70" title="这些动态已被微信从本地缓存移除，无法取回">
+                      {' '}· 另有{u.missing_count}条已移出缓存
+                    </span>
+                  )}
+                </p>
               </div>
               {selectedUser === userId && (
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
@@ -253,6 +270,11 @@ export default function MomentsFeed() {
               {selectedUserInfo && activeMonth && ' · '}
               {activeMonth && <span className="text-emerald-400 font-medium">{activeMonth.month}</span>}
               <span className="text-slate-500"> · 共 {total} 条</span>
+              {selectedUserInfo?.missing_count > 0 && (
+                <span className="text-amber-500/80 ml-2" title="微信已把这些动态从本地缓存移除">
+                  （另有 {selectedUserInfo.missing_count} 条已移出本地缓存）
+                </span>
+              )}
             </span>
             <button onClick={() => { setSelectedUser(null); setActiveMonth(null); }}
               className="text-[10px] text-slate-400 hover:text-emerald-400 transition-colors">✕ 清除筛选</button>
