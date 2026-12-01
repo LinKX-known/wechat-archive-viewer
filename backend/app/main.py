@@ -1,0 +1,57 @@
+"""FastAPI 主入口"""
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app.api.routes import router
+from app.core.config import settings
+
+app = FastAPI(
+    title="WeChat Archive Viewer",
+    description="微信聊天记录查看与AI对话工具",
+    version="0.1.0",
+)
+
+# CORS - 允许前端开发服务器访问
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# API 路由
+app.include_router(router, prefix="/api")
+
+
+@app.get("/")
+async def root():
+    return {
+        "name": "WeChat Archive Viewer",
+        "version": "0.1.0",
+        "status": "running",
+        "docs": "/docs",
+    }
+
+
+@app.get("/api/health")
+async def health():
+    from pathlib import Path
+    db_ok = Path(settings.session_db).exists()
+    return {
+        "status": "ok" if db_ok else "warning",
+        "db_connected": db_ok,
+        "wxid": settings.WECHAT_WXID,
+        "db_dir": str(settings.decrypted_db_path),
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "app.main:app",
+        host=settings.HOST,
+        port=settings.PORT,
+        reload=True,
+    )
