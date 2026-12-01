@@ -134,19 +134,22 @@ def _wasm_keystream(key: str, size: int) -> bytes:
 
 
 def _fix_cdn_url(url: str, token: str, is_video: bool = False) -> str:
-    """Fix CDN URL: http→https, /150→/0, append token"""
-    fixed = url.replace('http://', 'https://')
+    """Fix CDN URL: unescape XML entities, http→https, /150→/0, append token if not already present"""
+    import html as html_mod
+    fixed = html_mod.unescape(url).replace('http://', 'https://')
     if not is_video:
         fixed = re.sub(r'/150($|\?)', r'/0\1', fixed)
-    # Append token
-    sep = '&' if '?' in fixed else '?'
-    if is_video:
-        # Video: token goes first
-        base = fixed.split('?')[0]
-        existing = fixed.split('?')[1] if '?' in fixed else ''
-        fixed = f"{base}?token={token}&idx=1&{existing}" if existing else f"{base}?token={token}&idx=1"
-    else:
-        fixed = f"{fixed}{sep}token={token}&idx=1"
+    # Only append token if not already in URL
+    if token and 'token=' not in fixed:
+        sep = '&' if '?' in fixed else '?'
+        if is_video:
+            base = fixed.split('?')[0]
+            existing = fixed.split('?')[1] if '?' in fixed else ''
+            fixed = f"{base}?token={token}&idx=1"
+            if existing:
+                fixed = f"{fixed}&{existing}"
+        else:
+            fixed = f"{fixed}{sep}token={token}&idx=1"
     return fixed
 
 

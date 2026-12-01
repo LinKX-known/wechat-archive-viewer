@@ -39,13 +39,19 @@ class SnsService:
                 return
             self._loading = True
             print("[sns_service] Preloading moments data...")
-
-            # 始终先用 SQL 快速加载（毫秒级）
-            self._preload_via_sql()
-            self._preload_users()
-            self._loaded = True
-            self._loading = False
-            print(f"[sns_service] SQL preload done: {len(self._all_moments)} moments, {len(self._all_users)} users")
+            try:
+                # 始终先用 SQL 快速加载（毫秒级）
+                self._preload_via_sql()
+                self._preload_users()
+                self._loaded = True
+                print(f"[sns_service] SQL preload done: {len(self._all_moments)} moments, {len(self._all_users)} users")
+            except Exception as e:
+                print(f"[sns_service] PRELOAD ERROR: {e}")
+                import traceback
+                traceback.print_exc()
+                self._loaded = True  # Mark as loaded even on error to avoid blocking
+            finally:
+                self._loading = False
 
             # 然后异步用 wechatauto 增强图片匹配（不阻塞API）
             t = threading.Thread(target=self._enhance_with_wechatauto, daemon=True)
@@ -70,26 +76,29 @@ class SnsService:
             SELECT tid, user_name, content FROM SnsTimeLine ORDER BY tid DESC
         """).fetchall()
 
-        # Get likes/comments
+        # Get likes/comments (batch to avoid SQLite variable limit)
         all_tids = [r["tid"] for r in rows]
         likes_map = {}
         comments_map = {}
         if all_tids:
-            placeholders = ",".join(["?"] * len(all_tids))
-            msg_rows = conn.execute(f"""
-                SELECT feed_id, type, from_username, from_nickname, content, create_time
-                FROM SnsMessage_tmp3 WHERE feed_id IN ({placeholders}) AND del_status = 0
-                ORDER BY create_time ASC
-            """, all_tids).fetchall()
-            for mr in msg_rows:
-                fid = mr["feed_id"]
-                if mr["type"] == 1:
-                    likes_map.setdefault(fid, []).append({"username": mr["from_username"], "nickname": mr["from_nickname"]})
-                elif mr["type"] == 2:
-                    comments_map.setdefault(fid, []).append({
-                        "username": mr["from_username"], "nickname": mr["from_nickname"],
-                        "content": mr["content"] or "", "create_time": mr["create_time"],
-                    })
+            batch_size = 500
+            for i in range(0, len(all_tids), batch_size):
+                batch = all_tids[i:i+batch_size]
+                placeholders = ",".join(["?"] * len(batch))
+                msg_rows = conn.execute(f"""
+                    SELECT feed_id, type, from_username, from_nickname, content, create_time
+                    FROM SnsMessage_tmp3 WHERE feed_id IN ({placeholders}) AND del_status = 0
+                    ORDER BY create_time ASC
+                """, batch).fetchall()
+                for mr in msg_rows:
+                    fid = mr["feed_id"]
+                    if mr["type"] == 1:
+                        likes_map.setdefault(fid, []).append({"username": mr["from_username"], "nickname": mr["from_nickname"]})
+                    elif mr["type"] == 2:
+                        comments_map.setdefault(fid, []).append({
+                            "username": mr["from_username"], "nickname": mr["from_nickname"],
+                            "content": mr["content"] or "", "create_time": mr["create_time"],
+                        })
         conn.close()
 
         contact_map = self._get_contact_map()
@@ -205,8 +214,32 @@ class SnsService:
                 if key_m2:
                     isaac_key = int(key_m2.group(1))
 
+            raw_url = url_m.group(1) if url_m else ""
+            is_video = (media_type == "6" or
+                        "snsvideodownload" in raw_url or
+                        ".mp4" in raw_url)
+
+            # For videos: token is often embedded in the URL itself,
+            # and decryption key comes from outer <enc key="..."> tag
+            if is_video:
+                # Extract token from URL query string if not found in attributes
+                # Note: XML uses &amp; instead of &, need to unescape first
+                if not token and raw_url:
+                    import html as html_mod
+                    from urllib.parse import urlparse, parse_qs
+                    try:
+                        unescaped_url = html_mod.unescape(raw_url)
+                        qs = parse_qs(urlparse(unescaped_url).query)
+                        token = qs.get('token', [''])[0]
+                    except Exception:
+                        pass
+                # Use enc_key for video decryption
+                effective_key = video_enc_key if video_enc_key else isaac_key
+            else:
+                effective_key = isaac_key
+
             item = {
-                "url": url_m.group(1) if url_m else None,
+                "url": raw_url or None,
                 "thumb": thumb_m.group(1) if thumb_m else None,
                 "width": int(size_m.group(1)) if size_m else 0,
                 "height": int(size_m.group(2)) if size_m else 0,
@@ -214,13 +247,14 @@ class SnsService:
                 "md5": md5_m.group(1) if md5_m else "",
                 "local_id": "",
                 "token": token,
-                "key": str(isaac_key),  # String to avoid JS Number precision loss
+                "key": str(effective_key),
             }
 
-            if media_type == "6" or "snsvideodownload" in (url_m.group(1) if url_m else ""):
-                # Video: use enc key from outer XML if available
-                item["key"] = video_enc_key if video_enc_key else isaac_key
+            if is_video:
                 item["is_video"] = True
+                # Mark very large videos (>50MB) - can't proxy through API
+                if item["size"] > 50 * 1024 * 1024:
+                    item["too_large"] = True
                 result["videos"].append(item)
             else:
                 result["images"].append(item)
@@ -229,11 +263,11 @@ class SnsService:
     # ─── API 方法（从内存缓存返回，即时响应） ──────────
 
     def get_moments(self, limit=50, offset=0, username=None, **kwargs) -> list[dict]:
-        # 如果还没加载完，触发加载并等待
+        # If not loaded yet, trigger preload but don't block
         if not self._loaded:
             self.preload()
-            # 等待最多60秒
-            for _ in range(600):
+            # Wait up to 5 seconds (not 60)
+            for _ in range(50):
                 if self._loaded:
                     break
                 import time
@@ -247,7 +281,7 @@ class SnsService:
     def get_moment_users(self) -> list[dict]:
         if not self._loaded:
             self.preload()
-            for _ in range(600):
+            for _ in range(50):
                 if self._loaded:
                     break
                 import time

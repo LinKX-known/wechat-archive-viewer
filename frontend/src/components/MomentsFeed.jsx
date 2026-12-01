@@ -294,11 +294,17 @@ function MomentCard({ item, formatTime, index }) {
       {item.videos.length > 0 && (
         <div className="mb-3 space-y-2">
           {item.videos.map((v, j) => {
-            const vidSrc = proxyImageUrl(v.url, v.width, v.height, v.size, '', v.token, v.key, true);
+            // Large videos: use direct URL (browser handles download)
+            // Small videos: proxy through API for ISAAC-64 decryption
+            const isLarge = v.too_large || (v.size && v.size > 50 * 1024 * 1024);
+            const vidSrc = isLarge
+              ? (v.url || '')
+              : proxyImageUrl(v.url, v.width, v.height, v.size, '', v.token, v.key, true);
             if (!vidSrc) return null;
             return (
               <div key={j} className="rounded-lg overflow-hidden" style={{ background: '#000', border: '1px solid rgba(255,255,255,0.08)' }}>
-                <video controls preload="metadata" className="w-full max-h-80">
+                <video controls preload="metadata" className="w-full max-h-80"
+                       onError={e => { e.target.parentElement.innerHTML = '<div class=\'p-4 text-center text-slate-500 text-xs\'>🎬 视频无法加载</div>'; }}>
                   <source src={vidSrc} type="video/mp4" />
                 </video>
               </div>
