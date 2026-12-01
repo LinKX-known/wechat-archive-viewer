@@ -253,7 +253,7 @@ function MomentCard({ item, formatTime, index }) {
         <div className={`grid gap-1.5 mb-3 ${cols === 1 ? 'max-w-[240px]' : ''}`}
              style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
           {item.images.slice(0, 9).map((img, j) => {
-            const src = proxyImageUrl(img.thumb || img.url);
+            const src = proxyImageUrl(img.thumb || img.url, img.width || 0, img.height || 0);
             if (imgErrors[j]) {
               return (
                 <div key={j} className="aspect-square rounded-lg flex items-center justify-center"

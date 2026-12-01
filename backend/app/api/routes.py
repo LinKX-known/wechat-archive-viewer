@@ -122,13 +122,17 @@ async def export_moments(
 # ─── 图片代理 ────────────────────────────────────────
 
 @router.get("/image-proxy")
-async def image_proxy(url: str = Query(..., description="图片URL")):
-    """代理获取微信CDN图片（带本地缓存）"""
+async def image_proxy(
+    url: str = Query(..., description="图片URL"),
+    width: int = Query(0, description="图片宽度"),
+    height: int = Query(0, description="图片高度"),
+    size: int = Query(0, description="CDN原始大小"),
+):
+    """代理获取微信CDN图片（优先本地解密缓存，按宽高匹配）"""
     from fastapi.responses import Response
-    data = fetch_image(url)
+    data = fetch_image(url, width=width, height=height, cdn_size=size)
     if data is None:
         return Response(status_code=404, content=b"Image not available")
-    # 检测内容类型
     ct = "image/jpeg"
     if data[:4] == b'\x89PNG':
         ct = "image/png"
