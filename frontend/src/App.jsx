@@ -20,10 +20,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [syncStatus, setSyncStatus] = useState('watching');
   const [syncCount, setSyncCount] = useState(0);
-  const [refreshKey, setRefreshKey] = useState(0);
   const esRef = useRef(null);
 
-  useEffect(() => { loadSessions(); }, [refreshKey]);
+  useEffect(() => { loadSessions(); }, []);
 
   // SSE sync listener
   useEffect(() => {
@@ -31,8 +30,8 @@ export default function App() {
       if (data.event === 'sync_complete') {
         setSyncCount(data.sync_count || 0);
         setSyncStatus('watching');
-        // Reload all data
-        setRefreshKey(k => k + 1);
+        // Soft reload: re-fetch sessions without remounting components
+        loadSessions();
       } else if (data.event === 'sync_status') {
         setSyncStatus(data.status || 'watching');
       } else if (data.event === 'sync_error') {
@@ -81,7 +80,7 @@ export default function App() {
         </div>
         {/* 朋友圈全屏内容 */}
         <div className="flex-1 min-h-0">
-          <MomentsFeed key={refreshKey} />
+          <MomentsFeed />
         </div>
       </div>
     );

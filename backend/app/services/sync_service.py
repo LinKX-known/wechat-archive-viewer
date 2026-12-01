@@ -32,7 +32,8 @@ class SyncService:
         # File snapshots for change detection
         self._file_snapshots: dict[str, tuple[float, int]] = {}  # path -> (mtime, size)
         self._last_decrypt_time: float = 0
-        self._decrypt_cooldown: float = 10  # seconds between decrypts
+        self._decrypt_cooldown: float = 60  # seconds between decrypts (was 10)
+        self._last_db_hash: str = ""  # hash of decrypted DB files to detect real changes
         self._running = False
         self._thread: Optional[threading.Thread] = None
 
@@ -161,6 +162,17 @@ class SyncService:
                 self._last_decrypt_time = time.time()
 
                 if success:
+                    # Check if decrypted data actually changed
+                    import hashlib
+                    db_hash = self._compute_decrypted_hash()
+                    if db_hash == self._last_db_hash:
+                        print(f"[sync] Decrypt done but data unchanged, skipping reload")
+                        self.status = "watching"
+                        self._broadcast_sse({"event": "sync_status", "status": "watching"})
+                        continue
+
+                    self._last_db_hash = db_hash
+
                     # Notify data service to reload
                     self.status = "reloading"
                     self._broadcast_sse({"event": "sync_status", "status": "reloading"})
@@ -189,6 +201,20 @@ class SyncService:
             except Exception as e:
                 print(f"[sync] Watch loop error: {e}")
                 time.sleep(10)
+
+    def _compute_decrypted_hash(self) -> str:
+        """Compute a quick hash of decrypted DB files to detect real changes"""
+        import hashlib
+        h = hashlib.md5()
+        if not self.decrypted_dir.exists():
+            return ""
+        for db_file in sorted(self.decrypted_dir.rglob("*.db")):
+            try:
+                stat = db_file.stat()
+                h.update(f"{db_file.name}:{stat.st_size}:{stat.st_mtime_ns}".encode())
+            except OSError:
+                continue
+        return h.hexdigest()
 
     def manual_sync(self) -> dict:
         """Trigger a manual sync (for API endpoint)"""
