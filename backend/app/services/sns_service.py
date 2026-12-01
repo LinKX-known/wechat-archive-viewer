@@ -455,7 +455,18 @@ class SnsService:
         }
 
     def get_moments_summary(self, username=None, **kwargs) -> dict:
-        moments = self.get_moments(limit=10000, username=username)
+        # 全量统计（不能用分页 limit，否则会被截断成假数字）
+        if not self._loaded:
+            self.preload()
+            import time
+            for _ in range(50):
+                if self._loaded:
+                    break
+                time.sleep(0.1)
+        moments = self._all_moments
+        if username:
+            usernames = set(username.split(","))
+            moments = [m for m in moments if m["user_name"] in usernames]
         total_posts = len(moments)
         total_images = sum(len(m["images"]) for m in moments)
         total_videos = sum(len(m["videos"]) for m in moments)
