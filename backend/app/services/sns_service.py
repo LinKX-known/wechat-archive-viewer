@@ -160,26 +160,33 @@ class SnsService:
         def _ds(v):
             return v.decode('utf-8', errors='replace') if isinstance(v, bytes) else (v or '')
 
-        # ---- 计算"已被微信清理、且快照里也没有"的条数 ----
+        # ---- 计算"已被微信清理、且快照里也没有"的条数（按 tid 去重）----
         existing_tids = set(t for (t,) in conn.execute("SELECT tid FROM SnsTimeLine").fetchall())
         loaded_tids = set(m["tid"] for m in self._all_moments)   # 含快照补回的
         missing_by_user = {}
+        missing_detail = {}     # username -> [(ctime, tid)]
         if existing_tids:
             lo, hi = min(existing_tids), max(existing_tids)
-            span = hi - lo
-            valid_lo, valid_hi = lo - int(span * 0.1), hi + int(span * 0.1)
+            seen_missing = set()
             try:
-                for tid, uname, _ct in conn.execute(
+                for tid, uname, ctime in conn.execute(
                     "SELECT tid, username, create_time FROM SnsTopItem_1"
                 ).fetchall():
-                    if tid in loaded_tids:
+                    # 只认同 ID 空间(负数大值区间)
+                    if not (lo <= tid <= hi):
                         continue
-                    if not (valid_lo <= tid <= valid_hi):
-                        continue  # 非本表 ID 空间，忽略
+                    if tid in loaded_tids or tid in seen_missing:
+                        continue
+                    seen_missing.add(tid)
                     u = _ds(uname)
                     missing_by_user[u] = missing_by_user.get(u, 0) + 1
+                    missing_detail.setdefault(u, []).append((ctime, tid))
             except Exception as e:
                 print(f"[sns_service] SnsTopItem scan failed: {e}")
+
+        self._missing_detail = missing_detail
+        print(f"[sns_service] 微信已清理且快照未覆盖: {sum(missing_by_user.values())} 条, "
+              f"涉及 {len(missing_by_user)} 个用户")
 
         conn.close()
         contact_map = self._get_contact_map()
@@ -418,6 +425,34 @@ class SnsService:
                 import time
                 time.sleep(0.1)
         return self._all_users
+
+    def get_missing_posts(self, username=None) -> dict:
+        """返回微信已清理、快照也未覆盖的帖子清单（按时间倒序），用于指导重新拉取"""
+        from datetime import datetime as _dt
+        detail = getattr(self, "_missing_detail", {}) or {}
+        if username:
+            items = list(detail.get(username, []))
+        else:
+            items = [x for lst in detail.values() for x in lst]
+
+        out = []
+        for ct, tid in sorted(items, key=lambda x: x[0] or 0, reverse=True):
+            d = _dt.fromtimestamp(ct) if ct else None
+            out.append({
+                "date": d.strftime('%Y-%m-%d %H:%M') if d else None,
+                "month": d.strftime('%Y-%m') if d else None,
+                "tid": tid,
+            })
+
+        # 按月汇总，方便去微信里定点翻找
+        from collections import Counter
+        by_month = Counter(o["month"] for o in out if o["month"])
+        return {
+            "username": username,
+            "total": len(out),
+            "by_month": dict(sorted(by_month.items(), reverse=True)),
+            "items": out[:2000],
+        }
 
     def get_moments_summary(self, username=None, **kwargs) -> dict:
         moments = self.get_moments(limit=10000, username=username)

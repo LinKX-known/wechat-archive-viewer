@@ -100,6 +100,12 @@ async def get_moments_months(username: Optional[str] = None):
     return sns_service.get_moments_months(username=username)
 
 
+@router.get("/moments/missing")
+async def get_moments_missing(username: Optional[str] = None):
+    """微信已清理、快照也未覆盖的帖子清单（指导重新拉取）"""
+    return sns_service.get_missing_posts(username=username)
+
+
 @router.get("/moments/count")
 async def get_moments_count(
     username: Optional[str] = None,
