@@ -88,3 +88,35 @@ export function proxyImageUrl(originalUrl, width = 0, height = 0, size = 0, loca
   if (size) url += `&size=${size}`;
   return url;
 }
+
+// ─── Sync ────────────────────────────────────────────
+
+export async function fetchSyncStatus() {
+  const res = await fetch(`${BASE}/sync/status`);
+  if (!res.ok) throw new Error(`Sync status failed: ${res.status}`);
+  return res.json();
+}
+
+export async function triggerSync() {
+  const res = await fetch(`${BASE}/sync/trigger`, { method: 'POST' });
+  if (!res.ok) throw new Error(`Sync trigger failed: ${res.status}`);
+  return res.json();
+}
+
+export function connectSyncStream(onEvent) {
+  const es = new EventSource(`${BASE}/sync/stream`);
+  es.onmessage = (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      onEvent(data);
+    } catch (err) {
+      console.error('SSE parse error:', err);
+    }
+  };
+  es.onerror = () => {
+    // Auto-reconnect after 5s
+    es.close();
+    setTimeout(() => connectSyncStream(onEvent), 5000);
+  };
+  return es;
+}

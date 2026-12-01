@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import SessionList from './components/SessionList';
 import ChatWindow from './components/ChatWindow';
 import SearchPanel from './components/SearchPanel';
 import AIChat from './components/AIChat';
 import MomentsFeed from './components/MomentsFeed';
-import { fetchSessions } from './services/api';
+import { fetchSessions, connectSyncStream, triggerSync } from './services/api';
 
 const TABS = [
   { id: 'chat', label: '💬', name: '聊天' },
@@ -18,8 +18,31 @@ export default function App() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [activeTab, setActiveTab] = useState('chat');
   const [loading, setLoading] = useState(true);
+  const [syncStatus, setSyncStatus] = useState('watching');
+  const [syncCount, setSyncCount] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const esRef = useRef(null);
 
-  useEffect(() => { loadSessions(); }, []);
+  useEffect(() => { loadSessions(); }, [refreshKey]);
+
+  // SSE sync listener
+  useEffect(() => {
+    esRef.current = connectSyncStream((data) => {
+      if (data.event === 'sync_complete') {
+        setSyncCount(data.sync_count || 0);
+        setSyncStatus('watching');
+        // Reload all data
+        setRefreshKey(k => k + 1);
+      } else if (data.event === 'sync_status') {
+        setSyncStatus(data.status || 'watching');
+      } else if (data.event === 'sync_error') {
+        setSyncStatus('error');
+      } else if (data.event === 'connected') {
+        setSyncStatus(data.status || 'watching');
+      }
+    });
+    return () => { if (esRef.current) esRef.current.close(); };
+  }, []);
 
   async function loadSessions() {
     try {
@@ -54,11 +77,11 @@ export default function App() {
             </button>
           ))}
           <div className="flex-1" />
-          <span className="text-[10px] text-slate-600 self-center">WeChat Archive Viewer</span>
+          <SyncIndicator status={syncStatus} count={syncCount} onTrigger={() => triggerSync().catch(console.error)} />
         </div>
         {/* 朋友圈全屏内容 */}
         <div className="flex-1 min-h-0">
-          <MomentsFeed />
+          <MomentsFeed key={refreshKey} />
         </div>
       </div>
     );
@@ -104,8 +127,9 @@ export default function App() {
         </div>
 
         {/* Bottom status */}
-        <div className="px-4 py-2 text-center text-[10px] text-slate-500 border-t border-white/5">
-          {sessions.length} 个会话 · WeChat Archive Viewer
+        <div className="px-4 py-2 flex items-center justify-between text-[10px] text-slate-500 border-t border-white/5">
+          <span>{sessions.length} 个会话</span>
+          <SyncIndicator status={syncStatus} count={syncCount} onTrigger={() => triggerSync().catch(console.error)} compact />
         </div>
       </div>
 
@@ -130,6 +154,52 @@ export default function App() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// ─── 同步状态指示器 ──────────────────────────────────
+
+function SyncIndicator({ status, count, onTrigger, compact }) {
+  const dotColor = {
+    watching: 'bg-emerald-400',
+    decrypting: 'bg-yellow-400 animate-pulse',
+    reloading: 'bg-blue-400 animate-pulse',
+    error: 'bg-red-400',
+    idle: 'bg-slate-500',
+  }[status] || 'bg-slate-500';
+
+  const label = {
+    watching: '已同步',
+    decrypting: '解密中...',
+    reloading: '加载中...',
+    error: '同步失败',
+    idle: '未连接',
+  }[status] || status;
+
+  if (compact) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+        <span className="text-slate-500">{label}</span>
+        {count > 0 && <span className="text-slate-600">· {count}次</span>}
+        <button onClick={onTrigger} className="text-slate-500 hover:text-emerald-400 transition-colors ml-1" title="手动同步">
+          🔄
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2 self-center">
+      <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+      <span className="text-[10px] text-slate-400">{label}</span>
+      {count > 0 && <span className="text-[10px] text-slate-600">· {count}次同步</span>}
+      <button onClick={onTrigger}
+        className="text-[10px] px-2 py-0.5 rounded-lg glass glass-hover text-slate-400 hover:text-emerald-400 transition-all"
+        title="手动触发同步">
+        🔄 同步
+      </button>
     </div>
   );
 }

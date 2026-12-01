@@ -1,4 +1,5 @@
 """API 路由"""
+import json
 from fastapi import APIRouter, Query
 from typing import Optional
 
@@ -9,6 +10,7 @@ from app.services.db_service import db_service
 from app.services.ai_service import ai_service
 from app.services.sns_service import sns_service
 from app.services.image_proxy import fetch_image, get_cache_stats, get_media_by_id, get_all_media
+from app.services.sync_service import sync_service
 
 router = APIRouter()
 
@@ -177,3 +179,51 @@ async def list_media(type: str = Query("image", description="image 或 video")):
 async def image_cache_stats():
     """媒体缓存统计"""
     return get_cache_stats()
+
+
+# ─── 同步 ────────────────────────────────────────────
+
+@router.get("/sync/status")
+async def sync_status():
+    """获取同步状态"""
+    return sync_service.get_status()
+
+
+@router.post("/sync/trigger")
+async def sync_trigger():
+    """手动触发同步"""
+    return sync_service.manual_sync()
+
+
+@router.get("/sync/stream")
+async def sync_stream():
+    """SSE 实时同步事件流"""
+    import asyncio
+    from fastapi.responses import StreamingResponse
+
+    q = sync_service.subscribe_sse()
+
+    async def event_generator():
+        try:
+            # Send initial status
+            yield f"data: {json.dumps({'event': 'connected', 'status': sync_service.status})}\n\n"
+            while True:
+                try:
+                    # Wait for messages with timeout (keepalive)
+                    msg = await asyncio.to_thread(q.get, timeout=30)
+                    yield msg
+                except Exception:
+                    # Send keepalive
+                    yield ": keepalive\n\n"
+        finally:
+            sync_service.unsubscribe_sse(q)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

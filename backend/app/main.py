@@ -27,10 +27,25 @@ app.include_router(router, prefix="/api")
 
 @app.on_event("startup")
 async def startup_preload():
-    """启动时预加载朋友圈数据到内存"""
+    """启动时预加载朋友圈数据到内存，并启动文件同步监控"""
     from app.services.sns_service import sns_service
+    from app.services.sync_service import sync_service
+
+    # 注册同步完成回调：重新加载内存数据
+    def on_sync_complete():
+        print("[sync] Reloading data after decrypt...")
+        # Reset SNS service to force reload
+        sns_service._loaded = False
+        sns_service._all_moments = []
+        sns_service._all_users = []
+        sns_service.preload()
+        # DB service reads directly from files, no reload needed
+        print("[sync] Data reload triggered")
+
+    sync_service.set_on_sync_complete(on_sync_complete)
+    sync_service.start()
     sns_service.preload()
-    print("[startup] Moments preload started in background")
+    print("[startup] Moments preload + file sync started")
 
 
 @app.get("/")
