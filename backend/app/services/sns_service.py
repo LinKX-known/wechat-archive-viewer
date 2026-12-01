@@ -45,6 +45,11 @@ class SnsService:
                 self._preload_users()
                 self._loaded = True
                 print(f"[sns_service] SQL preload done: {len(self._all_moments)} moments, {len(self._all_users)} users")
+
+                # 后台预缓存前30条朋友圈的图片/视频
+                if self._all_moments:
+                    from app.services.image_proxy import precache_moments
+                    precache_moments(self._all_moments, max_items=30, workers=4)
             except Exception as e:
                 print(f"[sns_service] PRELOAD ERROR: {e}")
                 import traceback

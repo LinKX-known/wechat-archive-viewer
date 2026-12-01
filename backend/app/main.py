@@ -41,7 +41,6 @@ async def startup_preload():
         sns_service.preload()
         # DB service reads directly from files, no reload needed
         print("[sync] Data reload triggered")
-
     sync_service.set_on_sync_complete(on_sync_complete)
     sync_service.start()
     sns_service.preload()

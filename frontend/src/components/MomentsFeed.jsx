@@ -276,12 +276,17 @@ function MomentCard({ item, formatTime, index }) {
           item.images.length <= 4 ? 'grid-cols-2' : 'grid-cols-3'
         }`}>
           {item.images.slice(0, 9).map((img, j) => {
-            const src = proxyImageUrl(img.url || img.thumb, img.width, img.height, img.size, '', img.token, img.key, false);
+            // Use thumbnail for faster loading; click opens full-size
+            const thumbUrl = img.thumb || img.url;
+            const src = proxyImageUrl(thumbUrl, img.width, img.height, img.size, '', img.token, img.key, false);
             if (!src) return null;
             return (
               <div key={j} className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
                    style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-                   onClick={() => window.open(src, '_blank')}>
+                   onClick={() => {
+                     const fullSrc = proxyImageUrl(img.url, img.width, img.height, img.size, '', img.token, img.key, false);
+                     window.open(fullSrc || src, '_blank');
+                   }}>
                 <img src={src} alt="" className="w-full h-full object-cover" loading="lazy"
                      onError={e => { e.target.parentElement.innerHTML = '<div class=\'flex items-center justify-center h-full text-slate-600 text-[10px]\'>无法加载</div>'; }} />
               </div>

@@ -11,8 +11,8 @@ import hashlib
 import io
 import json
 import os
+import queue
 import re
-import select
 import struct
 import subprocess
 import threading
@@ -112,25 +112,90 @@ _ctx.verify_mode = ssl.CERT_NONE
 
 _NATIVE_DIR = _this_file.parent / "native"
 _HELPER_JS = _NATIVE_DIR / "weflow_wasm_keystream.js"
+_wasm_process: Optional[subprocess.Popen] = None
+_wasm_lock = threading.Lock()
+_wasm_request_id = 0
+_wasm_response_queue: Optional[queue.Queue] = None
+_wasm_reader_thread: Optional[threading.Thread] = None
 
 
-def _wasm_keystream(key: str, size: int) -> bytes:
-    """Generate ISAAC-64 keystream using WeFlow's WASM via Node.js CLI"""
-    import base64
+def _ensure_wasm_process():
+    """Start or reuse the WASM Node.js stdio process"""
+    global _wasm_process, _wasm_response_queue, _wasm_reader_thread
+
+    if _wasm_process is not None and _wasm_process.poll() is None:
+        return  # Already running
 
     if not _HELPER_JS.exists():
         raise RuntimeError(f"WASM helper not found: {_HELPER_JS}")
 
-    # Use CLI mode (simpler, no stdio pipe issues on Windows)
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-    result = subprocess.run(
-        ["node", str(_HELPER_JS), str(key), str(size)],
-        capture_output=True, timeout=30,
+    _wasm_process = subprocess.Popen(
+        ["node", str(_HELPER_JS), "--stdio"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        text=True, encoding='utf-8', bufsize=1,
         creationflags=creationflags,
     )
-    if result.returncode != 0:
-        raise RuntimeError(f"WASM failed: {result.stderr.decode()[:200]}")
-    return base64.b64decode(result.stdout.strip())
+    _wasm_response_queue = queue.Queue()
+
+    # Background thread to read responses (avoids Windows select.select issue)
+    def _reader():
+        try:
+            for line in _wasm_process.stdout:
+                line = line.strip()
+                if line:
+                    _wasm_response_queue.put(line)
+        except Exception:
+            pass
+        finally:
+            _wasm_response_queue.put(None)  # Signal EOF
+
+    _wasm_reader_thread = threading.Thread(target=_reader, daemon=True)
+    _wasm_reader_thread.start()
+    print("[image_proxy] WASM stdio process started")
+
+
+def _wasm_keystream(key: str, size: int) -> bytes:
+    """Generate ISAAC-64 keystream using WeFlow's WASM via long-lived Node.js stdio"""
+    global _wasm_request_id
+    import base64
+
+    with _wasm_lock:
+        _ensure_wasm_process()
+
+        _wasm_request_id += 1
+        req_id = _wasm_request_id
+        request = json.dumps({"id": req_id, "key": str(key), "size": int(size)})
+
+        try:
+            _wasm_process.stdin.write(request + "\n")
+            _wasm_process.stdin.flush()
+        except (BrokenPipeError, OSError):
+            # Process died, restart
+            _wasm_process = None
+            _ensure_wasm_process()
+            _wasm_process.stdin.write(request + "\n")
+            _wasm_process.stdin.flush()
+
+        # Wait for response (with timeout)
+        try:
+            line = _wasm_response_queue.get(timeout=30)
+        except queue.Empty:
+            raise RuntimeError("WASM keystream timeout (30s)")
+
+        if line is None:
+            _wasm_process = None
+            raise RuntimeError("WASM process closed unexpectedly")
+
+        resp = json.loads(line)
+        if resp.get("id") != req_id:
+            raise RuntimeError(f"WASM response id mismatch: {resp.get('id')} != {req_id}")
+        if resp.get("error"):
+            raise RuntimeError(f"WASM error: {resp['error']}")
+        payload = resp.get("data", "")
+        if not payload:
+            raise RuntimeError("WASM returned empty keystream")
+        return base64.b64decode(payload)
 
 
 def _fix_cdn_url(url: str, token: str, is_video: bool = False) -> str:
@@ -307,3 +372,82 @@ def get_cache_stats() -> dict:
         "local_videos": n_videos,
         "keys_loaded": _aes_key is not None,
     }
+
+
+# ─── 后台预缓存 ──────────────────────────────────────
+
+_precache_lock = threading.Lock()
+_precache_running = False
+
+
+def precache_moments(moments: list, max_items: int = 30, workers: int = 4):
+    """Pre-download and cache images/videos from moments in background"""
+    global _precache_running
+    with _precache_lock:
+        if _precache_running:
+            return
+        _precache_running = True
+
+    def _do_precache():
+        global _precache_running
+        try:
+            tasks = []
+            for m in moments[:max_items]:
+                for img in m.get('images', []):
+                    url = img.get('url', '')
+                    token = img.get('token', '')
+                    key = img.get('key', '')
+                    if url and token and key:
+                        cache_key = f"{url}|{token}|{key}"
+                        cf = _cache_path(cache_key)
+                        if not (cf.exists() and cf.stat().st_size > 100):
+                            tasks.append((url, token, int(key) if key else 0, False))
+                for v in m.get('videos', []):
+                    if v.get('too_large'):
+                        continue
+                    url = v.get('url', '')
+                    token = v.get('token', '')
+                    key = v.get('key', '')
+                    if url and token and key:
+                        cache_key = f"{url}|{token}|{key}"
+                        cf = _cache_path(cache_key)
+                        if not (cf.exists() and cf.stat().st_size > 100):
+                            tasks.append((url, token, int(key) if key else 0, True))
+
+            if not tasks:
+                print(f"[precache] All {max_items} moments already cached")
+                return
+
+            print(f"[precache] Pre-caching {len(tasks)} media items with {workers} workers...")
+            done = 0
+            ok = 0
+
+            def _fetch(args):
+                url, token, key, is_video = args
+                data = _download_and_decrypt_cdn(url, token, key, is_video)
+                if data:
+                    cache_key = f"{url}|{token}|{key}"
+                    cf = _cache_path(cache_key)
+                    cf.parent.mkdir(parents=True, exist_ok=True)
+                    cf.write_bytes(data)
+                    return True
+                return False
+
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+                futures = {executor.submit(_fetch, t): t for t in tasks}
+                for future in concurrent.futures.as_completed(futures):
+                    done += 1
+                    if future.result():
+                        ok += 1
+                    if done % 10 == 0:
+                        print(f"[precache] Progress: {done}/{len(tasks)} ({ok} OK)")
+
+            print(f"[precache] Done: {ok}/{len(tasks)} cached")
+        except Exception as e:
+            print(f"[precache] Error: {e}")
+        finally:
+            _precache_running = False
+
+    t = threading.Thread(target=_do_precache, daemon=True)
+    t.start()
