@@ -119,7 +119,7 @@ export default function App() {
             </div>
           </div>
         ) : selectedUser ? (
-          <ChatWindow username={selectedUser} />
+          <ChatWindow username={selectedUser} displayName={sessions.find(s => s.username === selectedUser)?.remark || sessions.find(s => s.username === selectedUser)?.nick_name || selectedUser} />
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center fade-in">
             <div className="glass rounded-3xl p-12 text-center max-w-md">

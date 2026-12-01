@@ -209,10 +209,6 @@ export default function MomentsFeed() {
 // ─── 单条朋友圈卡片 ──────────────────────────────────
 
 function MomentCard({ item, formatTime, index }) {
-  // 只显示有 local_id 的图片（精确匹配的），其余不显示避免错配
-  const validImages = item.images.filter(img => img.local_id);
-  const hasUncachedImages = item.images.length > validImages.length;
-
   return (
     <div className="glass rounded-2xl p-4 fade-in" style={{ animationDelay: `${Math.min(index * 0.03, 0.3)}s` }}>
       {/* Header */}
@@ -234,48 +230,17 @@ function MomentCard({ item, formatTime, index }) {
         <p className="text-sm text-slate-300 leading-relaxed mb-3 whitespace-pre-wrap break-words">{item.text}</p>
       )}
 
-      {/* Images - 只显示精确匹配的 */}
-      {validImages.length > 0 && (
-        <div className={`grid gap-1.5 mb-3 ${
-          validImages.length === 1 ? 'grid-cols-1 max-w-[280px]' :
-          validImages.length <= 4 ? 'grid-cols-2' : 'grid-cols-3'
-        }`}>
-          {validImages.map((img, j) => (
-            <div key={j} className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
-                 style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-                 onClick={() => window.open(`/api/media/${img.local_id}`, '_blank')}>
-              <img src={`/api/media/${img.local_id}`} alt=""
-                   className="w-full h-full object-cover" loading="lazy"
-                   onError={e => { e.target.style.display='none'; }} />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* 未缓存图片提示 */}
-      {hasUncachedImages && (
-        <p className="text-[10px] text-slate-600 mb-2 italic">
-          📷 {item.images.length - validImages.length} 张图片未在本地缓存
+      {/* 图片提示 - 不直接显示图片避免错配 */}
+      {item.images.length > 0 && (
+        <p className="text-[10px] text-slate-500 mb-2">
+          📷 {item.images.length} 张图片
         </p>
       )}
 
-      {/* Videos - 只显示有 local_id 的 */}
-      {item.videos.filter(v => v.local_id).length > 0 && (
-        <div className="mb-3 space-y-2">
-          {item.videos.filter(v => v.local_id).map((v, j) => (
-            <div key={j} className="rounded-lg overflow-hidden" style={{ background: '#000', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <video controls preload="metadata" className="w-full max-h-80">
-                <source src={`/api/media/${v.local_id}`} type="video/mp4" />
-              </video>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* 未缓存视频提示 */}
-      {item.videos.length > item.videos.filter(v => v.local_id).length && (
-        <p className="text-[10px] text-slate-600 mb-2 italic">
-          🎬 {item.videos.length - item.videos.filter(v => v.local_id).length} 个视频未在本地缓存
+      {/* 视频提示 */}
+      {item.videos.length > 0 && (
+        <p className="text-[10px] text-slate-500 mb-2">
+          🎬 {item.videos.length} 个视频
         </p>
       )}
 

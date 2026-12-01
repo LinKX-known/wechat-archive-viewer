@@ -108,11 +108,11 @@ class WeChatDBService:
         return f"Msg_{md5}"
 
     def _find_msg_db(self, table_name: str) -> Optional[Path]:
-        """在多个 message_N.db 中找到包含指定表的数据库"""
+        """在多个 message_N.db 中找到包含指定表且数据最新的数据库"""
         msg_dir = settings.message_dir
-        # 按编号从小到大搜索
-        db_files = sorted(msg_dir.glob("message_*.db"),
-                          key=lambda p: p.stem)
+        db_files = sorted(msg_dir.glob("message_*.db"), key=lambda p: p.stem)
+        best_db = None
+        best_ts = 0
         for db_path in db_files:
             if "fts" in db_path.name:
                 continue
@@ -123,12 +123,16 @@ class WeChatDBService:
                     "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
                     (table_name,)
                 ).fetchone()
-                conn.close()
                 if exists:
-                    return db_path
+                    row = cur.execute(f'SELECT MAX(create_time) FROM "{table_name}"').fetchone()
+                    ts = row[0] if row and row[0] else 0
+                    if ts > best_ts:
+                        best_ts = ts
+                        best_db = db_path
+                conn.close()
             except Exception:
                 continue
-        return None
+        return best_db
 
     def _decompress_content(self, content: bytes, ct_flag: int) -> str:
         """解压消息内容（zstd 或明文）"""

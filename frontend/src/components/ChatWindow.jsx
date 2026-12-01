@@ -3,7 +3,7 @@ import { fetchMessages } from '../services/api';
 
 const MSG_TYPE = { TEXT: 1, IMAGE: 3, VOICE: 34, VIDEO: 43, EMOJI: 47, LINK: 49, SYSTEM: 10000 };
 
-export default function ChatWindow({ username }) {
+export default function ChatWindow({ username, displayName }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const bottomRef = useRef(null);
@@ -59,7 +59,7 @@ export default function ChatWindow({ username }) {
       {/* Header */}
       <div className="px-6 py-4 glass" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-slate-200">{username}</h2>
+          <h2 className="font-semibold text-slate-200">{displayName || username}</h2>
           <span className="text-[10px] text-slate-500 glass rounded-full px-3 py-1">{messages.length} 条消息</span>
         </div>
       </div>
