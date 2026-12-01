@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { fetchMoments, fetchMomentUsers, fetchMomentsSummary, getExportUrl } from '../services/api';
+import { fetchMoments, fetchMomentUsers, fetchMomentsSummary, getExportUrl, proxyImageUrl } from '../services/api';
 
 export default function MomentsFeed() {
   const [moments, setMoments] = useState([]);
@@ -252,18 +252,32 @@ function MomentCard({ item, formatTime, index }) {
       {item.images.length > 0 && (
         <div className={`grid gap-1.5 mb-3 ${cols === 1 ? 'max-w-[240px]' : ''}`}
              style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-          {item.images.slice(0, 9).map((img, j) => (
-            !imgErrors[j] && (img.url || img.thumb) ? (
-              <div key={j} className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+          {item.images.slice(0, 9).map((img, j) => {
+            const src = proxyImageUrl(img.thumb || img.url);
+            if (imgErrors[j]) {
+              return (
+                <div key={j} className="aspect-square rounded-lg flex items-center justify-center"
+                     style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="text-center">
+                    <span className="text-lg opacity-30">🖼️</span>
+                    <p className="text-[8px] text-slate-600 mt-0.5">已过期</p>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div key={j} className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity relative group"
                    style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-                   onClick={() => window.open(img.url || img.thumb, '_blank')}>
-                <img src={img.thumb || img.url} alt=""
+                   onClick={() => window.open(src, '_blank')}>
+                <img src={src} alt=""
                      className="w-full h-full object-cover"
                      loading="lazy"
                      onError={() => handleImgError(j)} />
+                {/* Loading shimmer */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-pulse pointer-events-none" />
               </div>
-            ) : null
-          ))}
+            );
+          })}
         </div>
       )}
 

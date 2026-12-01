@@ -8,6 +8,7 @@ from app.models.schemas import (
 from app.services.db_service import db_service
 from app.services.ai_service import ai_service
 from app.services.sns_service import sns_service
+from app.services.image_proxy import fetch_image, get_cache_stats
 
 router = APIRouter()
 
@@ -116,3 +117,29 @@ async def export_moments(
         username=username, start_time=start_time, end_time=end_time, limit=limit,
     )
     return HTMLResponse(content=html)
+
+
+# ─── 图片代理 ────────────────────────────────────────
+
+@router.get("/image-proxy")
+async def image_proxy(url: str = Query(..., description="图片URL")):
+    """代理获取微信CDN图片（带本地缓存）"""
+    from fastapi.responses import Response
+    data = fetch_image(url)
+    if data is None:
+        return Response(status_code=404, content=b"Image not available")
+    # 检测内容类型
+    ct = "image/jpeg"
+    if data[:4] == b'\x89PNG':
+        ct = "image/png"
+    elif data[:4] == b'GIF8':
+        ct = "image/gif"
+    elif data[:4] == b'RIFF':
+        ct = "image/webp"
+    return Response(content=data, media_type=ct, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@router.get("/image-cache/stats")
+async def image_cache_stats():
+    """图片缓存统计"""
+    return get_cache_stats()

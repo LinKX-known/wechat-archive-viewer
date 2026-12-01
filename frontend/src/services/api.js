@@ -75,3 +75,8 @@ export function getExportUrl(username = null, startTime = null, endTime = null, 
   if (endTime) url += `&end_time=${endTime}`;
   return url;
 }
+
+export function proxyImageUrl(originalUrl) {
+  if (!originalUrl) return '';
+  return `${BASE}/image-proxy?url=${encodeURIComponent(originalUrl)}`;
+}
