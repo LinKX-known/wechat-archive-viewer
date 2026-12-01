@@ -27,16 +27,10 @@ app.include_router(router, prefix="/api")
 
 @app.on_event("startup")
 async def startup_preload():
-    """启动时预加载 wechatauto 和媒体索引"""
-    import threading
-    def _preload():
-        try:
-            from app.services.sns_service import sns_service
-            sns_service._init_wechatauto()
-            print("[startup] wechatauto initialized")
-        except Exception as e:
-            print(f"[startup] wechatauto preload failed: {e}")
-    threading.Thread(target=_preload, daemon=True).start()
+    """启动时预加载朋友圈数据到内存"""
+    from app.services.sns_service import sns_service
+    sns_service.preload()
+    print("[startup] Moments preload started in background")
 
 
 @app.get("/")

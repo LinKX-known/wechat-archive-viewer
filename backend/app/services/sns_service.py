@@ -1,8 +1,9 @@
-"""朋友圈数据服务 - 使用 wechatauto-replica 精确匹配本地缓存"""
+"""朋友圈数据服务 - 启动时预加载到内存，API即时返回"""
 import sqlite3
 import re
 import os
 import hashlib
+import threading
 from pathlib import Path
 from typing import Optional
 from datetime import datetime
@@ -15,41 +16,234 @@ class SnsService:
         self.sns_db = settings.decrypted_db_path / "sns" / "sns.db"
         self.contact_db = settings.contact_db
         self._contact_cache = None
-        self._moment_db = None
-        self._media_dl = None
-        self._wa_initialized = False
 
-    def _init_wechatauto(self):
-        """懒加载 wechatauto"""
-        if self._wa_initialized:
+        # 内存缓存
+        self._all_moments: list[dict] = []
+        self._all_users: list[dict] = []
+        self._loaded = False
+        self._loading = False
+        self._load_lock = threading.Lock()
+
+    # ─── 预加载 ────────────────────────────────────────
+
+    def preload(self):
+        """在后台线程中预加载所有朋友圈数据"""
+        if self._loaded or self._loading:
             return
+        t = threading.Thread(target=self._do_preload, daemon=True)
+        t.start()
+
+    def _do_preload(self):
+        with self._load_lock:
+            if self._loaded:
+                return
+            self._loading = True
+            print("[sns_service] Preloading moments data...")
+
+            # 始终先用 SQL 快速加载（毫秒级）
+            self._preload_via_sql()
+            self._preload_users()
+            self._loaded = True
+            self._loading = False
+            print(f"[sns_service] SQL preload done: {len(self._all_moments)} moments, {len(self._all_users)} users")
+
+            # 然后异步用 wechatauto 增强图片匹配（不阻塞API）
+            t = threading.Thread(target=self._enhance_with_wechatauto, daemon=True)
+            t.start()
+
+    def _enhance_with_wechatauto(self):
+        """后台线程：用 wechatauto 为已有朋友圈数据补充 local_id"""
         try:
+            print("[sns_service] Starting wechatauto enhancement...")
             from wechatauto import WeChatDB, MomentDB, MediaDownloader
+
             db = WeChatDB()
-            self._moment_db = MomentDB(db)
-            # Load keys
+            moment_db = MomentDB(db)
+
             keys_file = Path(__file__).resolve().parent.parent.parent / "image_keys.json"
             aes_key = None
             if keys_file.exists():
-                import json
-                data = json.loads(keys_file.read_text())
+                import json as _json
+                data = _json.loads(keys_file.read_text())
                 aes_key = data.get("aes_key") or data.get("image_key")
-            self._media_dl = MediaDownloader(db, image_key=aes_key) if aes_key else MediaDownloader(db)
-            # Detect key if not provided
+
+            media_dl = MediaDownloader(db, image_key=aes_key) if aes_key else MediaDownloader(db)
             if not aes_key:
                 try:
-                    result = self._media_dl.detect_image_key()
+                    result = media_dl.detect_image_key()
                     if isinstance(result, tuple) and len(result) >= 2:
-                        import json
-                        keys_file.write_text(json.dumps({
-                            "aes_key": str(result[0]),
-                            "xor_key": int(result[1]),
-                        }))
+                        import json as _json
+                        keys_file.write_text(_json.dumps({"aes_key": str(result[0]), "xor_key": int(result[1])}))
                 except Exception:
                     pass
+
+            # Get moments from wechatauto (this is the slow part)
+            wa_moments = moment_db.get_moments(limit=500)
+            print(f"[sns_service] wechatauto returned {len(wa_moments)} moments, matching images...")
+
+            # Build a lookup: create_time -> wechatauto moment
+            wa_by_time = {}
+            for wm in wa_moments:
+                ct = wm.get("create_time", 0)
+                if ct:
+                    wa_by_time[ct] = wm
+
+            # Match and enhance
+            enhanced_imgs = 0
+            enhanced_vids = 0
+            for m in self._all_moments:
+                ct = m.get("create_time", 0)
+                wm = wa_by_time.get(ct)
+                if not wm:
+                    continue
+
+                wa_images = wm.get("images", [])
+                for i, img in enumerate(m.get("images", [])):
+                    if img.get("local_id"):
+                        continue
+                    if i < len(wa_images):
+                        wimg = wa_images[i]
+                        md5_val = wimg.get("md5", "")
+                        size = wimg.get("size", 0)
+                        width = wimg.get("width", 0)
+                        height = wimg.get("height", 0)
+                        try:
+                            local_path = moment_db.find_local_media(md5_val, kind="image", size=size, width=width, height=height)
+                            if local_path and media_dl:
+                                decrypted = media_dl.decrypt_image(local_path)
+                                if decrypted and len(decrypted) > 100:
+                                    lid = hashlib.md5(local_path.encode()).hexdigest()[:16]
+                                    from app.services.image_proxy import _media_index
+                                    _media_index[lid] = {
+                                        "path": local_path, "type": "image",
+                                        "width": width, "height": height,
+                                        "size": len(decrypted), "data": decrypted,
+                                    }
+                                    img["local_id"] = lid
+                                    enhanced_imgs += 1
+                        except Exception:
+                            pass
+
+                wa_videos = wm.get("videos", [])
+                for i, vid in enumerate(m.get("videos", [])):
+                    if vid.get("local_id"):
+                        continue
+                    if i < len(wa_videos):
+                        wvid = wa_videos[i]
+                        md5_val = wvid.get("md5", "")
+                        size = wvid.get("size", 0)
+                        try:
+                            local_path = moment_db.find_local_media(md5_val, kind="video", size=size)
+                            if not local_path and size > 0:
+                                from app.services.image_proxy import WX_DATA_DIR
+                                for vdir in WX_DATA_DIR.glob("cache/*/Sns/Video"):
+                                    for vf in vdir.rglob("*"):
+                                        if vf.is_file() and abs(vf.stat().st_size - size) <= max(512, size * 0.05):
+                                            local_path = str(vf)
+                                            break
+                                    if local_path:
+                                        break
+                            if local_path:
+                                vdata = Path(local_path).read_bytes()
+                                if vdata[:6] == b"\x07\x08\x56\x32\x08\x07" and media_dl:
+                                    dec = media_dl.decrypt_image(local_path)
+                                    if dec:
+                                        vdata = dec
+                                lid = hashlib.md5(local_path.encode()).hexdigest()[:16]
+                                from app.services.image_proxy import _media_index
+                                _media_index[lid] = {
+                                    "path": local_path, "type": "video",
+                                    "width": wvid.get("width", 0), "height": wvid.get("height", 0),
+                                    "size": len(vdata), "data": vdata,
+                                }
+                                vid["local_id"] = lid
+                                enhanced_vids += 1
+                        except Exception:
+                            pass
+
+            print(f"[sns_service] Enhancement done: +{enhanced_imgs} images, +{enhanced_vids} videos matched")
         except Exception as e:
-            print(f"[sns_service] wechatauto init failed: {e}")
-        self._wa_initialized = True
+            print(f"[sns_service] Enhancement failed: {e}")
+
+    def _preload_via_sql(self):
+        """兜底：直接读解密后的 sns.db"""
+        if not self.sns_db.exists():
+            return
+        conn = sqlite3.connect(str(self.sns_db))
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute("""
+            SELECT tid, user_name, content FROM SnsTimeLine ORDER BY tid DESC LIMIT 500
+        """).fetchall()
+
+        # Get likes/comments
+        all_tids = [r["tid"] for r in rows]
+        likes_map = {}
+        comments_map = {}
+        if all_tids:
+            placeholders = ",".join(["?"] * len(all_tids))
+            msg_rows = conn.execute(f"""
+                SELECT feed_id, type, from_username, from_nickname, content, create_time
+                FROM SnsMessage_tmp3 WHERE feed_id IN ({placeholders}) AND del_status = 0
+                ORDER BY create_time ASC
+            """, all_tids).fetchall()
+            for mr in msg_rows:
+                fid = mr["feed_id"]
+                if mr["type"] == 1:
+                    likes_map.setdefault(fid, []).append({"username": mr["from_username"], "nickname": mr["from_nickname"]})
+                elif mr["type"] == 2:
+                    comments_map.setdefault(fid, []).append({
+                        "username": mr["from_username"], "nickname": mr["from_nickname"],
+                        "content": mr["content"] or "", "create_time": mr["create_time"],
+                    })
+        conn.close()
+
+        contact_map = self._get_contact_map()
+        for r in rows:
+            content_xml = r["content"] or ""
+            parsed = self._parse_xml(content_xml)
+            ct_match = re.search(r"<createTime>(\d+)</createTime>", content_xml)
+            create_time = int(ct_match.group(1)) if ct_match else 0
+            uname = r["user_name"]
+            cinfo = contact_map.get(uname, {})
+
+            post_likes = likes_map.get(r["tid"], [])
+            for lk in post_likes:
+                ci = contact_map.get(lk["username"], {})
+                lk["display_name"] = ci.get("nick_name", lk["nickname"] or lk["username"])
+            post_comments = comments_map.get(r["tid"], [])
+            for cm in post_comments:
+                ci = contact_map.get(cm["username"], {})
+                cm["display_name"] = ci.get("nick_name", cm["nickname"] or cm["username"])
+
+            self._all_moments.append({
+                "tid": r["tid"], "user_name": uname,
+                "nick_name": cinfo.get("nick_name", uname),
+                "avatar": cinfo.get("avatar", ""),
+                "create_time": create_time, "text": parsed["text"],
+                "images": parsed["images"], "videos": parsed["videos"],
+                "location": parsed["location"],
+                "likes": post_likes, "comments": post_comments,
+            })
+
+    def _preload_users(self):
+        if not self.sns_db.exists():
+            return
+        conn = sqlite3.connect(str(self.sns_db))
+        rows = conn.execute("""
+            SELECT user_name, COUNT(*) as cnt,
+                   MIN(CAST(SUBSTR(content, INSTR(content, '<createTime>') + 12,
+                       INSTR(SUBSTR(content, INSTR(content, '<createTime>') + 12), '</') - 1) AS INTEGER)) as fp,
+                   MAX(CAST(SUBSTR(content, INSTR(content, '<createTime>') + 12,
+                       INSTR(SUBSTR(content, INSTR(content, '<createTime>') + 12), '</') - 1) AS INTEGER)) as lp
+            FROM SnsTimeLine GROUP BY user_name ORDER BY cnt DESC
+        """).fetchall()
+        conn.close()
+        contact_map = self._get_contact_map()
+        self._all_users = [{
+            "username": r[0], "nick_name": contact_map.get(r[0], {}).get("nick_name", r[0]),
+            "avatar": contact_map.get(r[0], {}).get("avatar", ""),
+            "post_count": r[1], "first_post": r[2], "last_post": r[3],
+        } for r in rows]
 
     def _get_contact_map(self) -> dict:
         if self._contact_cache is not None:
@@ -64,345 +258,74 @@ class SnsService:
         ).fetchall()
         conn.close()
         self._contact_cache = {
-            r["username"]: {
-                "nick_name": r["remark"] or r["nick_name"] or r["username"],
-                "avatar": r["big_head_url"] or "",
-            }
+            r["username"]: {"nick_name": r["remark"] or r["nick_name"] or r["username"], "avatar": r["big_head_url"] or ""}
             for r in rows
         }
         return self._contact_cache
 
-    # ─── XML 解析（兜底，当 wechatauto 不可用时） ──────
-
     @staticmethod
-    def _xml_cdata(tag: str, xml: str) -> Optional[str]:
-        m = re.search(rf'<{tag}><!\[CDATA\[([\s\S]*?)\]\]></{tag}>', xml)
-        if m:
-            return m.group(1).strip()
-        m = re.search(rf'<{tag}>([^<]*)</{tag}>', xml)
-        return m.group(1).strip() if m else None
-
-    def _parse_post_fallback(self, content_xml: str) -> dict:
-        """兜底 XML 解析"""
+    def _parse_xml(xml: str) -> dict:
         result = {"text": "", "images": [], "videos": [], "location": None}
-        result["text"] = self._xml_cdata("contentDesc", content_xml) or ""
+        m = re.search(r'<contentDesc><!\[CDATA\[([\s\S]*?)\]\]></contentDesc>', xml)
+        if not m:
+            m = re.search(r'<contentDesc>([^<]*)</contentDesc>', xml)
+        result["text"] = m.group(1).strip() if m else ""
 
-        loc_match = re.search(
-            r'<location[^>]*poiName="([^"]*)"', content_xml
-        )
-        if loc_match and loc_match.group(1):
-            result["location"] = loc_match.group(1)
+        loc = re.search(r'<location[^>]*poiName="([^"]*)"', xml)
+        if loc and loc.group(1):
+            result["location"] = loc.group(1)
 
-        for block in re.findall(r'<media>([\s\S]*?)</media>', content_xml):
-            media_type = self._xml_cdata("type", block) or "2"
+        for block in re.findall(r'<media>([\s\S]*?)</media>', xml):
+            mt = re.search(r'<type>(\d+)</type>', block)
+            media_type = mt.group(1) if mt else "2"
             url_m = re.search(r'<url[^>]*>(https?://[^<]+)</url>', block)
             thumb_m = re.search(r'<thumb[^>]*>(https?://[^<]+)</thumb>', block)
             size_m = re.search(r'<size\s+width="(\d+)"\s+height="(\d+)"(?:\s+totalSize="(\d+)")?', block)
             md5_m = re.search(r'<url[^>]*md5="([^"]*)"', block)
-
-            url = url_m.group(1) if url_m else None
-            thumb = thumb_m.group(1) if thumb_m else None
-            w = int(size_m.group(1)) if size_m else 0
-            h = int(size_m.group(2)) if size_m else 0
-            s = int(size_m.group(3)) if size_m and size_m.group(3) else 0
-            md5 = md5_m.group(1) if md5_m else ""
-
-            item = {"url": url, "thumb": thumb, "width": w, "height": h, "size": s, "md5": md5, "local_id": ""}
-
+            item = {
+                "url": url_m.group(1) if url_m else None,
+                "thumb": thumb_m.group(1) if thumb_m else None,
+                "width": int(size_m.group(1)) if size_m else 0,
+                "height": int(size_m.group(2)) if size_m else 0,
+                "size": int(size_m.group(3)) if size_m and size_m.group(3) else 0,
+                "md5": md5_m.group(1) if md5_m else "",
+                "local_id": "",
+            }
             if media_type == "6":
                 result["videos"].append(item)
             else:
                 result["images"].append(item)
-
         return result
 
-    # ─── 使用 wechatauto 获取朋友圈（优先） ──────────
+    # ─── API 方法（从内存缓存返回，即时响应） ──────────
 
-    def _get_moments_via_wechatauto(self, limit: int, offset: int,
-                                     username: Optional[str]) -> list[dict]:
-        """通过 wechatauto 获取朋友圈，自动匹配本地缓存"""
-        self._init_wechatauto()
-        if not self._moment_db:
-            return []
+    def get_moments(self, limit=50, offset=0, username=None, **kwargs) -> list[dict]:
+        # 如果还没加载完，触发加载并等待
+        if not self._loaded:
+            self.preload()
+            # 等待最多60秒
+            for _ in range(600):
+                if self._loaded:
+                    break
+                import time
+                time.sleep(0.1)
 
-        try:
-            moments = self._moment_db.get_moments(limit=limit + offset)
-        except Exception as e:
-            print(f"[sns_service] wechatauto get_moments failed: {e}")
-            return []
-
-        contact_map = self._get_contact_map()
-        results = []
-
-        for m in moments[offset:]:
-            uname = m.get("username", "")
-            cinfo = contact_map.get(uname, {})
-
-            # Process images - try to find local cache
-            images = []
-            for img in m.get("images", []):
-                md5 = img.get("md5", "")
-                url = img.get("url", "")
-                size = img.get("size", 0)
-                width = img.get("width", 0)
-                height = img.get("height", 0)
-
-                local_id = ""
-                # Try to find local cached file
-                try:
-                    local_path = self._moment_db.find_local_media(
-                        md5, kind="image", size=size, width=width, height=height
-                    )
-                    if local_path and self._media_dl:
-                        decrypted = self._media_dl.decrypt_image(local_path)
-                        if decrypted and len(decrypted) > 100:
-                            local_id = hashlib.md5(local_path.encode()).hexdigest()[:16]
-                            # Cache the decrypted data
-                            from app.services.image_proxy import _media_index
-                            _media_index[local_id] = {
-                                "path": local_path,
-                                "type": "image",
-                                "width": width,
-                                "height": height,
-                                "size": len(decrypted),
-                                "data": decrypted,
-                            }
-                except Exception:
-                    pass
-
-                images.append({
-                    "url": url,
-                    "thumb": img.get("thumb", url),
-                    "width": width,
-                    "height": height,
-                    "size": size,
-                    "md5": md5,
-                    "local_id": local_id,
-                })
-
-            # Process videos
-            videos = []
-            for vid in m.get("videos", []):
-                md5 = vid.get("md5", "")
-                url = vid.get("url", "")
-                size = vid.get("size", 0)
-                width = vid.get("width", 0)
-                height = vid.get("height", 0)
-
-                local_id = ""
-                try:
-                    # Try wechatauto first
-                    local_path = self._moment_db.find_local_media(
-                        md5, kind="video", size=size
-                    ) if self._moment_db else None
-
-                    # Fallback: scan video cache by file size
-                    if not local_path and size > 0:
-                        from app.services.image_proxy import WX_DATA_DIR
-                        for vdir in WX_DATA_DIR.glob("cache/*/Sns/Video"):
-                            for vf in vdir.rglob("*"):
-                                if vf.is_file() and abs(vf.stat().st_size - size) <= max(512, size * 0.05):
-                                    local_path = str(vf)
-                                    break
-                            if local_path:
-                                break
-
-                    if local_path:
-                        data = Path(local_path).read_bytes()
-                        # Check if V2 encrypted
-                        if data[:6] == b"\x07\x08\x56\x32\x08\x07" and self._media_dl:
-                            decrypted = self._media_dl.decrypt_image(local_path)
-                            if decrypted:
-                                data = decrypted
-                        local_id = hashlib.md5(local_path.encode()).hexdigest()[:16]
-                        from app.services.image_proxy import _media_index
-                        _media_index[local_id] = {
-                            "path": local_path,
-                            "type": "video",
-                            "width": width,
-                            "height": height,
-                            "size": len(data),
-                            "data": data,
-                        }
-                except Exception:
-                    pass
-
-                videos.append({
-                    "url": url,
-                    "thumb": vid.get("thumb", ""),
-                    "width": width,
-                    "height": height,
-                    "size": size,
-                    "md5": md5,
-                    "local_id": local_id,
-                })
-
-            # Likes and comments
-            likes = []
-            for lk in m.get("likes", []):
-                ci = contact_map.get(lk.get("username", ""), {})
-                likes.append({
-                    "username": lk.get("username", ""),
-                    "nickname": lk.get("nickname", ""),
-                    "display_name": ci.get("nick_name", lk.get("nickname", lk.get("username", ""))),
-                })
-
-            comments = []
-            for cm in m.get("comments", []):
-                ci = contact_map.get(cm.get("username", ""), {})
-                comments.append({
-                    "username": cm.get("username", ""),
-                    "nickname": cm.get("nickname", ""),
-                    "display_name": ci.get("nick_name", cm.get("nickname", cm.get("username", ""))),
-                    "content": cm.get("content", ""),
-                    "create_time": cm.get("create_time", 0),
-                })
-
-            results.append({
-                "tid": m.get("tid", 0),
-                "user_name": uname,
-                "nick_name": cinfo.get("nick_name", m.get("nickname", uname)),
-                "avatar": cinfo.get("avatar", ""),
-                "create_time": m.get("create_time", 0),
-                "text": m.get("text", ""),
-                "images": images,
-                "videos": videos,
-                "location": m.get("location"),
-                "likes": likes,
-                "comments": comments,
-            })
-
-        return results
-
-    # ─── 获取朋友圈列表 ────────────────────────────────
-
-    def get_moments(
-        self, limit: int = 50, offset: int = 0,
-        username: Optional[str] = None,
-        start_time: Optional[int] = None,
-        end_time: Optional[int] = None,
-    ) -> list[dict]:
-        # 优先使用 wechatauto（精确匹配本地缓存）
-        if not start_time and not end_time:
-            wa_results = self._get_moments_via_wechatauto(limit, offset, username)
-            if wa_results:
-                # Filter by username if needed
-                if username:
-                    wa_results = [r for r in wa_results if r["user_name"] == username]
-                return wa_results
-
-        # 兜底：直接读解密后的 sns.db
-        if not self.sns_db.exists():
-            return []
-
-        conn = sqlite3.connect(str(self.sns_db))
-        conn.row_factory = sqlite3.Row
-
-        where_parts = []
-        params = []
+        data = self._all_moments
         if username:
-            where_parts.append("user_name = ?")
-            params.append(username)
-
-        where_clause = " AND ".join(where_parts) if where_parts else "1=1"
-        sql = f"""
-            SELECT tid, user_name, content
-            FROM SnsTimeLine
-            WHERE {where_clause}
-            ORDER BY tid DESC
-            LIMIT ? OFFSET ?
-        """
-        params.extend([limit, offset])
-        rows = conn.execute(sql, params).fetchall()
-
-        # Get likes/comments
-        tids = [r["tid"] for r in rows]
-        likes_map = {}
-        comments_map = {}
-        if tids:
-            placeholders = ",".join(["?"] * len(tids))
-            msg_rows = conn.execute(f"""
-                SELECT feed_id, type, from_username, from_nickname, content, create_time
-                FROM SnsMessage_tmp3
-                WHERE feed_id IN ({placeholders}) AND del_status = 0
-                ORDER BY create_time ASC
-            """, tids).fetchall()
-            for mr in msg_rows:
-                fid = mr["feed_id"]
-                if mr["type"] == 1:
-                    likes_map.setdefault(fid, []).append({
-                        "username": mr["from_username"], "nickname": mr["from_nickname"],
-                    })
-                elif mr["type"] == 2:
-                    comments_map.setdefault(fid, []).append({
-                        "username": mr["from_username"], "nickname": mr["from_nickname"],
-                        "content": mr["content"] or "", "create_time": mr["create_time"],
-                    })
-        conn.close()
-
-        contact_map = self._get_contact_map()
-        results = []
-        for r in rows:
-            content_xml = r["content"] or ""
-            parsed = self._parse_post_fallback(content_xml)
-            ct_match = re.search(r"<createTime>(\d+)</createTime>", content_xml)
-            create_time = int(ct_match.group(1)) if ct_match else 0
-            uname = r["user_name"]
-            cinfo = contact_map.get(uname, {})
-
-            post_likes = likes_map.get(r["tid"], [])
-            for lk in post_likes:
-                ci = contact_map.get(lk["username"], {})
-                lk["display_name"] = ci.get("nick_name", lk["nickname"] or lk["username"])
-
-            post_comments = comments_map.get(r["tid"], [])
-            for cm in post_comments:
-                ci = contact_map.get(cm["username"], {})
-                cm["display_name"] = ci.get("nick_name", cm["nickname"] or cm["username"])
-
-            results.append({
-                "tid": r["tid"],
-                "user_name": uname,
-                "nick_name": cinfo.get("nick_name", uname),
-                "avatar": cinfo.get("avatar", ""),
-                "create_time": create_time,
-                "text": parsed["text"],
-                "images": parsed["images"],
-                "videos": parsed["videos"],
-                "location": parsed["location"],
-                "likes": post_likes,
-                "comments": post_comments,
-            })
-        return results
-
-    # ─── 用户列表 ──────────────────────────────────────
+            data = [m for m in data if m["user_name"] == username]
+        return data[offset:offset + limit]
 
     def get_moment_users(self) -> list[dict]:
-        if not self.sns_db.exists():
-            return []
-        conn = sqlite3.connect(str(self.sns_db))
-        rows = conn.execute("""
-            SELECT user_name, COUNT(*) as post_count,
-                   MIN(CAST(SUBSTR(content, INSTR(content, '<createTime>') + 12,
-                       INSTR(SUBSTR(content, INSTR(content, '<createTime>') + 12), '</') - 1) AS INTEGER)) as first_post,
-                   MAX(CAST(SUBSTR(content, INSTR(content, '<createTime>') + 12,
-                       INSTR(SUBSTR(content, INSTR(content, '<createTime>') + 12), '</') - 1) AS INTEGER)) as last_post
-            FROM SnsTimeLine GROUP BY user_name ORDER BY post_count DESC
-        """).fetchall()
-        conn.close()
-        contact_map = self._get_contact_map()
-        return [{
-            "username": r[0],
-            "nick_name": contact_map.get(r[0], {}).get("nick_name", r[0]),
-            "avatar": contact_map.get(r[0], {}).get("avatar", ""),
-            "post_count": r[1],
-            "first_post": r[2],
-            "last_post": r[3],
-        } for r in rows]
+        if not self._loaded:
+            self.preload()
+            for _ in range(600):
+                if self._loaded:
+                    break
+                import time
+                time.sleep(0.1)
+        return self._all_users
 
-    # ─── 汇总统计 ──────────────────────────────────────
-
-    def get_moments_summary(self, username=None, start_time=None, end_time=None) -> dict:
+    def get_moments_summary(self, username=None, **kwargs) -> dict:
         moments = self.get_moments(limit=10000, username=username)
         total_posts = len(moments)
         total_images = sum(len(m["images"]) for m in moments)
@@ -425,113 +348,47 @@ class SnsService:
         top_posts = sorted(moments, key=lambda m: len(m["likes"]) + len(m["comments"]), reverse=True)[:10]
 
         return {
-            "total_posts": total_posts,
-            "total_images": total_images,
-            "total_videos": total_videos,
-            "total_likes": total_likes,
-            "total_comments": total_comments,
-            "local_images_decrypted": local_images,
-            "local_videos_decrypted": local_videos,
+            "total_posts": total_posts, "total_images": total_images, "total_videos": total_videos,
+            "total_likes": total_likes, "total_comments": total_comments,
+            "local_images_decrypted": local_images, "local_videos_decrypted": local_videos,
             "unique_users": len(user_stats),
-            "time_range": {
-                "earliest": min(times) if times else None,
-                "latest": max(times) if times else None,
-            },
+            "time_range": {"earliest": min(times) if times else None, "latest": max(times) if times else None},
             "user_stats": sorted(user_stats.values(), key=lambda x: x["posts"], reverse=True)[:20],
-            "top_posts": [{
-                "nick_name": p["nick_name"], "text": p["text"][:100],
-                "create_time": p["create_time"], "likes": len(p["likes"]),
-                "comments": len(p["comments"]), "images": len(p["images"]),
-            } for p in top_posts],
+            "top_posts": [{"nick_name": p["nick_name"], "text": p["text"][:100], "create_time": p["create_time"],
+                           "likes": len(p["likes"]), "comments": len(p["comments"]), "images": len(p["images"])}
+                          for p in top_posts],
         }
 
-    # ─── HTML 导出 ─────────────────────────────────────
-
-    def export_moments_html(self, username=None, start_time=None, end_time=None, limit=500) -> str:
+    def export_moments_html(self, username=None, limit=500, **kwargs) -> str:
         moments = self.get_moments(limit=limit, username=username)
         summary = self.get_moments_summary(username=username)
 
-        def fmt_time(ts):
+        def fmt(ts):
             return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if ts else ""
-
         def esc(s):
             return (s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
-        posts_html = []
+        posts = []
         for m in moments:
-            imgs_html = ""
-            if m["images"]:
-                imgs = ""
-                for img in m["images"][:9]:
-                    lid = img.get("local_id", "")
-                    src = f"/api/media/{lid}" if lid else (img.get("thumb") or img.get("url") or "")
-                    if src:
-                        imgs += f'<div class="img-wrap"><img src="{esc(src)}" loading="lazy" onerror="this.parentElement.style.display=\'none\'"/></div>'
-                cols = 1 if len(m["images"]) == 1 else (2 if len(m["images"]) <= 4 else 3)
-                imgs_html = f'<div class="img-grid" style="grid-template-columns:repeat({cols},1fr)">{imgs}</div>'
+            imgs = ""
+            for img in m["images"][:9]:
+                lid = img.get("local_id", "")
+                src = f"/api/media/{lid}" if lid else ""
+                if src:
+                    imgs += f'<div class="iw"><img src="{src}" loading="lazy" onerror="this.parentElement.style.display=\'none\'"/></div>'
+            cols = 1 if len(m["images"]) == 1 else (2 if len(m["images"]) <= 4 else 3)
+            imgs_html = f'<div class="ig" style="grid-template-columns:repeat({cols},1fr)">{imgs}</div>' if imgs else ""
+            likes_html = f'<div class="lk">❤️ {", ".join(esc(l["display_name"]) for l in m["likes"][:20])}</div>' if m["likes"] else ""
+            cmts = "".join(f'<div class="cm"><b>{esc(c["display_name"])}</b>: {esc(c["content"])}</div>' for c in m["comments"])
+            cmts_html = f'<div class="cms">{cmts}</div>' if cmts else ""
+            loc_html = f'<div class="loc">📍 {esc(m["location"])}</div>' if m.get("location") else ""
+            posts.append(f'<div class="p"><div class="ph"><div class="av">{esc(m["nick_name"][0])}</div><div><div class="nn">{esc(m["nick_name"])}</div><div class="tm">{fmt(m["create_time"])}</div></div></div><div class="tx">{esc(m["text"]).replace(chr(10),"<br>")}</div>{imgs_html}{loc_html}{likes_html}{cmts_html}</div>')
 
-            likes_html = ""
-            if m["likes"]:
-                names = ", ".join(esc(lk["display_name"]) for lk in m["likes"][:20])
-                likes_html = f'<div class="likes">❤️ {names}</div>'
-
-            comments_html = ""
-            if m["comments"]:
-                cs = "".join(
-                    f'<div class="comment"><b>{esc(cm["display_name"])}</b>: {esc(cm["content"])}</div>'
-                    for cm in m["comments"]
-                )
-                comments_html = f'<div class="comments">{cs}</div>'
-
-            loc_html = f'<div class="location">📍 {esc(m["location"])}</div>' if m.get("location") else ""
-
-            posts_html.append(f'''<div class="post">
-                <div class="post-header">
-                    <div class="avatar">{esc(m["nick_name"][0])}</div>
-                    <div><div class="nickname">{esc(m["nick_name"])}</div>
-                    <div class="time">{fmt_time(m["create_time"])}</div></div>
-                </div>
-                <div class="text">{esc(m["text"]).replace(chr(10), "<br>")}</div>
-                {imgs_html}{loc_html}{likes_html}{comments_html}
-            </div>''')
-
-        user_rows = "".join(
-            f'<tr><td>{esc(u["nick_name"])}</td><td>{u["posts"]}</td>'
-            f'<td>{u["likes_received"]}</td><td>{u["comments_received"]}</td></tr>'
-            for u in summary["user_stats"]
-        )
-
+        ur = "".join(f'<tr><td>{esc(u["nick_name"])}</td><td>{u["posts"]}</td><td>{u["likes_received"]}</td><td>{u["comments_received"]}</td></tr>' for u in summary["user_stats"])
         tr = summary["time_range"]
-        return f'''<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><title>朋友圈汇总报告</title>
-<style>
-*{{box-sizing:border-box;margin:0;padding:0}}body{{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:#f5f5f5;color:#333;padding:20px;max-width:800px;margin:0 auto}}
-h1{{text-align:center;margin:20px 0;color:#07c160}}.summary{{background:white;border-radius:12px;padding:24px;margin-bottom:24px;box-shadow:0 2px 8px rgba(0,0,0,.08)}}
-.stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:16px;margin:16px 0}}.stat{{text-align:center}}.stat .num{{font-size:24px;font-weight:bold;color:#07c160}}.stat .label{{font-size:11px;color:#999;margin-top:4px}}
-table{{width:100%;border-collapse:collapse;margin-top:12px}}th,td{{padding:8px 12px;text-align:left;border-bottom:1px solid #eee}}th{{background:#f9f9f9;font-size:13px;color:#666}}
-.post{{background:white;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}}.post-header{{display:flex;align-items:center;gap:10px;margin-bottom:10px}}
-.avatar{{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#07c160,#06ad56);color:white;display:flex;align-items:center;justify-content:center;font-weight:bold}}
-.nickname{{font-weight:600;font-size:14px}}.time{{font-size:11px;color:#999}}.text{{font-size:14px;line-height:1.6;margin-bottom:10px;white-space:pre-wrap}}
-.img-grid{{display:grid;gap:4px;margin-bottom:10px}}.img-wrap{{aspect-ratio:1;overflow:hidden;border-radius:6px}}.img-wrap img{{width:100%;height:100%;object-fit:cover}}
-.location{{font-size:12px;color:#07c160;margin-bottom:8px}}.likes{{font-size:12px;color:#e74c3c;background:#fef2f2;padding:6px 10px;border-radius:6px;margin-bottom:6px}}
-.comments{{border-top:1px solid #f0f0f0;padding-top:8px}}.comment{{font-size:13px;padding:4px 0}}.comment b{{color:#576b95}}
-.footer{{text-align:center;color:#999;font-size:12px;margin:24px 0}}
-video{{max-width:100%;border-radius:8px;margin:8px 0}}
-</style></head><body>
-<h1>📱 朋友圈汇总报告</h1>
-<div class="summary"><div class="stats">
-<div class="stat"><div class="num">{summary["total_posts"]}</div><div class="label">总动态</div></div>
-<div class="stat"><div class="num">{summary["total_images"]}</div><div class="label">图片</div></div>
-<div class="stat"><div class="num">{summary.get("local_images_decrypted",0)}</div><div class="label">已解密图片</div></div>
-<div class="stat"><div class="num">{summary["total_videos"]}</div><div class="label">视频</div></div>
-<div class="stat"><div class="num">{summary["total_likes"]}</div><div class="label">点赞</div></div>
-<div class="stat"><div class="num">{summary["total_comments"]}</div><div class="label">评论</div></div>
-</div><p style="font-size:12px;color:#999;text-align:center">时间范围: {fmt_time(tr["earliest"])} ~ {fmt_time(tr["latest"])}</p>
-<h3 style="margin-top:16px;font-size:14px;color:#666">用户统计</h3>
-<table><tr><th>用户</th><th>发帖数</th><th>获赞</th><th>获评论</th></tr>{user_rows}</table></div>
-{"".join(posts_html)}
-<div class="footer">Generated by WeChat Archive Viewer · {datetime.now().strftime("%Y-%m-%d %H:%M")}</div>
-</body></html>'''
+        return f'''<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>朋友圈汇总</title>
+<style>*{{box-sizing:border-box;margin:0;padding:0}}body{{font-family:-apple-system,'PingFang SC',sans-serif;background:#f5f5f5;color:#333;padding:20px;max-width:800px;margin:0 auto}}h1{{text-align:center;margin:20px 0;color:#07c160}}.s{{background:#fff;border-radius:12px;padding:24px;margin-bottom:24px;box-shadow:0 2px 8px rgba(0,0,0,.08)}}.st{{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:16px;margin:16px 0}}.si{{text-align:center}}.si .n{{font-size:24px;font-weight:bold;color:#07c160}}.si .l{{font-size:11px;color:#999}}table{{width:100%;border-collapse:collapse;margin-top:12px}}th,td{{padding:8px;text-align:left;border-bottom:1px solid #eee}}th{{background:#f9f9f9;font-size:13px;color:#666}}.p{{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}}.ph{{display:flex;align-items:center;gap:10px;margin-bottom:10px}}.av{{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#07c160,#06ad56);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold}}.nn{{font-weight:600;font-size:14px}}.tm{{font-size:11px;color:#999}}.tx{{font-size:14px;line-height:1.6;margin-bottom:10px;white-space:pre-wrap}}.ig{{display:grid;gap:4px;margin-bottom:10px}}.iw{{aspect-ratio:1;overflow:hidden;border-radius:6px}}.iw img{{width:100%;height:100%;object-fit:cover}}.loc{{font-size:12px;color:#07c160;margin-bottom:8px}}.lk{{font-size:12px;color:#e74c3c;background:#fef2f2;padding:6px 10px;border-radius:6px;margin-bottom:6px}}.cms{{border-top:1px solid #f0f0f0;padding-top:8px}}.cm{{font-size:13px;padding:4px 0}}.cm b{{color:#576b95}}.ft{{text-align:center;color:#999;font-size:12px;margin:24px 0}}</style></head><body>
+<h1>📱 朋友圈汇总报告</h1><div class="s"><div class="st"><div class="si"><div class="n">{summary["total_posts"]}</div><div class="l">动态</div></div><div class="si"><div class="n">{summary["total_images"]}</div><div class="l">图片</div></div><div class="si"><div class="n">{summary.get("local_images_decrypted",0)}</div><div class="l">已解密</div></div><div class="si"><div class="n">{summary["total_videos"]}</div><div class="l">视频</div></div><div class="si"><div class="n">{summary["total_likes"]}</div><div class="l">点赞</div></div><div class="si"><div class="n">{summary["total_comments"]}</div><div class="l">评论</div></div></div><p style="font-size:12px;color:#999;text-align:center">{fmt(tr["earliest"])} ~ {fmt(tr["latest"])}</p><h3 style="margin-top:16px;font-size:14px;color:#666">用户统计</h3><table><tr><th>用户</th><th>发帖</th><th>获赞</th><th>评论</th></tr>{ur}</table></div>{"".join(posts)}<div class="ft">WeChat Archive Viewer · {datetime.now().strftime("%Y-%m-%d %H:%M")}</div></body></html>'''
 
 
 sns_service = SnsService()
