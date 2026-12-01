@@ -33,10 +33,41 @@ export default function App() {
     }
   }
 
+  // 朋友圈模式：全屏双栏布局（MomentsFeed 自带左侧好友列表）
+  if (activeTab === 'moments') {
+    return (
+      <div className="relative flex flex-col h-screen overflow-hidden" style={{ zIndex: 1 }}>
+        {/* 顶部导航栏 - 始终可见 */}
+        <div className="flex px-4 py-2 gap-2 glass-strong flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-1.5 rounded-xl text-xs font-medium transition-all duration-300 ${
+                activeTab === tab.id
+                  ? 'tab-active text-emerald-400'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span className="ml-1.5">{tab.name}</span>
+            </button>
+          ))}
+          <div className="flex-1" />
+          <span className="text-[10px] text-slate-600 self-center">WeChat Archive Viewer</span>
+        </div>
+        {/* 朋友圈全屏内容 */}
+        <div className="flex-1 min-h-0">
+          <MomentsFeed />
+        </div>
+      </div>
+    );
+  }
+
+  // 其他模式：左侧面板 + 右侧内容
   return (
     <div className="relative flex h-screen overflow-hidden" style={{ zIndex: 1 }}>
-      {/* Left sidebar - hidden when moments tab is active (MomentsFeed has its own left panel) */}
-      {activeTab !== 'moments' && (
+      {/* Left sidebar */}
       <div className="w-80 flex-shrink-0 flex flex-col glass-strong" style={{ borderRight: '1px solid rgba(255,255,255,0.08)' }}>
         {/* Top nav tabs */}
         <div className="flex px-2 pt-3 pb-1 gap-1">
@@ -62,8 +93,6 @@ export default function App() {
             <SearchPanel onSelectResult={(u) => { setSelectedUser(u); setActiveTab('chat'); }} />
           ) : activeTab === 'ai' ? (
             <AIChat contextUsername={selectedUser} />
-          ) : activeTab === 'moments' ? (
-            <MomentsFeed />
           ) : (
             <SessionList
               sessions={sessions}
@@ -79,13 +108,10 @@ export default function App() {
           {sessions.length} 个会话 · WeChat Archive Viewer
         </div>
       </div>
-      )}
 
       {/* Right main area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {activeTab === 'moments' ? (
-          <MomentsFeed />
-        ) : activeTab === 'ai' ? (
+        {activeTab === 'ai' ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center fade-in">
               <div className="text-5xl mb-4 opacity-30">🤖</div>

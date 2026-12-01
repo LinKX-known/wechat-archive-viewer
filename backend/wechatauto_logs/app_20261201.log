@@ -4547,3 +4547,115 @@
 2026-12-01 11:38:17 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\fa\7a4159867a3df18182948c42ff10fc
 2026-12-01 11:38:17 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 315615B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
 2026-12-01 11:38:17 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:10 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 315615B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:10 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:10 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 127951B 超上限 (28945B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:10 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\6c\dec4b8eafd67eaff9f2f06b6b1b32c
+2026-12-01 11:41:11 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 46910B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\79\4e6a870a7c0d33272b60dbcdfcf299
+2026-12-01 11:41:11 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\79\4e6a870a7c0d33272b60dbcdfcf299
+2026-12-01 11:41:12 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 39299B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\88\8b870c60e9fff8f93fb44e11876bd7
+2026-12-01 11:41:12 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\88\8b870c60e9fff8f93fb44e11876bd7
+2026-12-01 11:41:12 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 84974B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\0e\c1abc548caf2428b0ad0401b9f2c1e
+2026-12-01 11:41:12 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\0e\c1abc548caf2428b0ad0401b9f2c1e
+2026-12-01 11:41:13 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\e1\1ef05a510b2ca7361882227d9f1cf7
+2026-12-01 11:41:14 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 20390B 超上限 (6575B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:14 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\82\cf0b7fab15724eada7846699b6ba54
+2026-12-01 11:41:15 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 220691B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:15 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:16 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 35851B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\b1\fe6df893712e826ebd22caf083d7cb
+2026-12-01 11:41:16 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\b1\fe6df893712e826ebd22caf083d7cb
+2026-12-01 11:41:16 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 37146B 超上限 (6178B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:16 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 50291B 超上限 (4864B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:17 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\08\fe56d112b8f98a29c844442245aacd
+2026-12-01 11:41:17 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\59\fe6e85f236a207750ceabef9a4295f
+2026-12-01 11:41:17 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\11\90ea7cbc7c4a92d4217896f2eba5be
+2026-12-01 11:41:18 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 23426B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\95\3937765006ac18a8144ad0e6a1b428
+2026-12-01 11:41:18 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\95\3937765006ac18a8144ad0e6a1b428
+2026-12-01 11:41:18 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 47609B 超上限 (12216B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:19 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 78479B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\8b\99d4840d558b76991b92642d747f5d
+2026-12-01 11:41:19 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\8b\99d4840d558b76991b92642d747f5d
+2026-12-01 11:41:19 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 16296B 超上限 (16220B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:20 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 315615B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:20 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:21 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 127951B 超上限 (28945B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:21 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\6c\dec4b8eafd67eaff9f2f06b6b1b32c
+2026-12-01 11:41:22 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 46910B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\79\4e6a870a7c0d33272b60dbcdfcf299
+2026-12-01 11:41:22 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\79\4e6a870a7c0d33272b60dbcdfcf299
+2026-12-01 11:41:23 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 39299B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\88\8b870c60e9fff8f93fb44e11876bd7
+2026-12-01 11:41:23 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\88\8b870c60e9fff8f93fb44e11876bd7
+2026-12-01 11:41:23 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 84974B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\0e\c1abc548caf2428b0ad0401b9f2c1e
+2026-12-01 11:41:23 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\0e\c1abc548caf2428b0ad0401b9f2c1e
+2026-12-01 11:41:24 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\e1\1ef05a510b2ca7361882227d9f1cf7
+2026-12-01 11:41:24 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 20390B 超上限 (6575B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:25 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\82\cf0b7fab15724eada7846699b6ba54
+2026-12-01 11:41:26 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 220691B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:26 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:26 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 35851B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\b1\fe6df893712e826ebd22caf083d7cb
+2026-12-01 11:41:26 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\b1\fe6df893712e826ebd22caf083d7cb
+2026-12-01 11:41:27 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 37146B 超上限 (6178B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:27 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 50291B 超上限 (4864B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:27 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\08\fe56d112b8f98a29c844442245aacd
+2026-12-01 11:41:28 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\59\fe6e85f236a207750ceabef9a4295f
+2026-12-01 11:41:28 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\11\90ea7cbc7c4a92d4217896f2eba5be
+2026-12-01 11:41:28 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 23426B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\95\3937765006ac18a8144ad0e6a1b428
+2026-12-01 11:41:28 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\95\3937765006ac18a8144ad0e6a1b428
+2026-12-01 11:41:29 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 47609B 超上限 (12216B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:29 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 78479B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\8b\99d4840d558b76991b92642d747f5d
+2026-12-01 11:41:29 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\8b\99d4840d558b76991b92642d747f5d
+2026-12-01 11:41:30 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 16296B 超上限 (16220B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:31 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 315615B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:31 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:31 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 127951B 超上限 (28945B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:32 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\6c\dec4b8eafd67eaff9f2f06b6b1b32c
+2026-12-01 11:41:32 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 46910B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\79\4e6a870a7c0d33272b60dbcdfcf299
+2026-12-01 11:41:32 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\79\4e6a870a7c0d33272b60dbcdfcf299
+2026-12-01 11:41:33 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 39299B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\88\8b870c60e9fff8f93fb44e11876bd7
+2026-12-01 11:41:33 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\88\8b870c60e9fff8f93fb44e11876bd7
+2026-12-01 11:41:33 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 84974B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\0e\c1abc548caf2428b0ad0401b9f2c1e
+2026-12-01 11:41:33 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\0e\c1abc548caf2428b0ad0401b9f2c1e
+2026-12-01 11:41:34 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\e1\1ef05a510b2ca7361882227d9f1cf7
+2026-12-01 11:41:35 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 20390B 超上限 (6575B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:35 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\82\cf0b7fab15724eada7846699b6ba54
+2026-12-01 11:41:36 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 220691B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:36 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:36 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 35851B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\b1\fe6df893712e826ebd22caf083d7cb
+2026-12-01 11:41:36 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\b1\fe6df893712e826ebd22caf083d7cb
+2026-12-01 11:41:37 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 37146B 超上限 (6178B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:37 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 50291B 超上限 (4864B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:38 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\08\fe56d112b8f98a29c844442245aacd
+2026-12-01 11:41:38 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\59\fe6e85f236a207750ceabef9a4295f
+2026-12-01 11:41:38 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\11\90ea7cbc7c4a92d4217896f2eba5be
+2026-12-01 11:41:39 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 23426B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\95\3937765006ac18a8144ad0e6a1b428
+2026-12-01 11:41:39 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\95\3937765006ac18a8144ad0e6a1b428
+2026-12-01 11:41:39 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 47609B 超上限 (12216B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:39 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 78479B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\8b\99d4840d558b76991b92642d747f5d
+2026-12-01 11:41:39 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\8b\99d4840d558b76991b92642d747f5d
+2026-12-01 11:41:40 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 16296B 超上限 (16220B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:41 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 315615B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:41 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:41 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 127951B 超上限 (28945B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:42 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\6c\dec4b8eafd67eaff9f2f06b6b1b32c
+2026-12-01 11:41:42 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 46910B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\79\4e6a870a7c0d33272b60dbcdfcf299
+2026-12-01 11:41:42 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\79\4e6a870a7c0d33272b60dbcdfcf299
+2026-12-01 11:41:43 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 39299B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\88\8b870c60e9fff8f93fb44e11876bd7
+2026-12-01 11:41:43 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\88\8b870c60e9fff8f93fb44e11876bd7
+2026-12-01 11:41:44 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 84974B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\0e\c1abc548caf2428b0ad0401b9f2c1e
+2026-12-01 11:41:44 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\0e\c1abc548caf2428b0ad0401b9f2c1e
+2026-12-01 11:41:44 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\e1\1ef05a510b2ca7361882227d9f1cf7
+2026-12-01 11:41:45 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 20390B 超上限 (6575B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:45 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\82\cf0b7fab15724eada7846699b6ba54
+2026-12-01 11:41:46 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 220691B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:46 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\7e\f9696298470cd769c335ad872dae6b
+2026-12-01 11:41:47 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 35851B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\b1\fe6df893712e826ebd22caf083d7cb
+2026-12-01 11:41:47 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\b1\fe6df893712e826ebd22caf083d7cb
+2026-12-01 11:41:47 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 37146B 超上限 (6178B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:48 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 50291B 超上限 (4864B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:48 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\08\fe56d112b8f98a29c844442245aacd
+2026-12-01 11:41:48 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\59\fe6e85f236a207750ceabef9a4295f
+2026-12-01 11:41:49 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-11\Sns\Img\11\90ea7cbc7c4a92d4217896f2eba5be
+2026-12-01 11:41:49 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 23426B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\95\3937765006ac18a8144ad0e6a1b428
+2026-12-01 11:41:49 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\95\3937765006ac18a8144ad0e6a1b428
+2026-12-01 11:41:50 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 47609B 超上限 (12216B)，真图可能不在缓存，返回 None 拒绝冒充
+2026-12-01 11:41:50 [wechatauto] [DEBUG] [moment.py:3555]  唯一 dims 候选与声明 size 差 78479B：C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\8b\99d4840d558b76991b92642d747f5d
+2026-12-01 11:41:50 [wechatauto] [DEBUG] [media.py:531]  V2 尾部 24 字节页脚已按结束标记裁剪: C:\Users\c1135\Documents\xwechat_files\wxid_61tq2ot2i6q622_8fe5\cache\2026-12\Sns\Img\8b\99d4840d558b76991b92642d747f5d
+2026-12-01 11:41:50 [wechatauto] [INFO] [moment.py:3564]  多候选消歧偏差 16296B 超上限 (16220B)，真图可能不在缓存，返回 None 拒绝冒充
