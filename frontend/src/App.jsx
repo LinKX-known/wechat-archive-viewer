@@ -35,7 +35,8 @@ export default function App() {
 
   return (
     <div className="relative flex h-screen overflow-hidden" style={{ zIndex: 1 }}>
-      {/* Left sidebar */}
+      {/* Left sidebar - hidden when moments tab is active (MomentsFeed has its own left panel) */}
+      {activeTab !== 'moments' && (
       <div className="w-80 flex-shrink-0 flex flex-col glass-strong" style={{ borderRight: '1px solid rgba(255,255,255,0.08)' }}>
         {/* Top nav tabs */}
         <div className="flex px-2 pt-3 pb-1 gap-1">
@@ -78,18 +79,17 @@ export default function App() {
           {sessions.length} 个会话 · WeChat Archive Viewer
         </div>
       </div>
+      )}
 
       {/* Right main area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {activeTab === 'moments' || activeTab === 'ai' ? (
+        {activeTab === 'moments' ? (
+          <MomentsFeed />
+        ) : activeTab === 'ai' ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center fade-in">
-              <div className="text-5xl mb-4 opacity-30">
-                {activeTab === 'moments' ? '🌐' : '🤖'}
-              </div>
-              <p className="text-slate-500 text-sm">
-                ← 请在左侧面板使用{activeTab === 'moments' ? '朋友圈' : 'AI 对话'}
-              </p>
+              <div className="text-5xl mb-4 opacity-30">🤖</div>
+              <p className="text-slate-500 text-sm">← 请在左侧面板使用 AI 对话</p>
             </div>
           </div>
         ) : selectedUser ? (
