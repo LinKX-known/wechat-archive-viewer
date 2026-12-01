@@ -12,47 +12,86 @@ export default function MomentsFeed() {
   const [loadingMore, setLoadingMore] = useState(false);
   const offsetRef = useRef(0);
   const scrollRef = useRef(null);
+  const loadingRef = useRef(false);   // ref to avoid stale closure
+  const hasMoreRef = useRef(true);    // ref to avoid stale closure
+  const selectedUserRef = useRef(null);
+
+  // Keep refs in sync
+  useEffect(() => { loadingRef.current = loadingMore; }, [loadingMore]);
+  useEffect(() => { hasMoreRef.current = hasMore; }, [hasMore]);
+  useEffect(() => { selectedUserRef.current = selectedUser; }, [selectedUser]);
 
   useEffect(() => { loadInitial(); }, []);
 
   async function loadInitial() {
     try {
       setLoading(true);
+      const user = selectedUserRef.current;
       const [data, userList] = await Promise.all([
-        fetchMoments(30, 0, selectedUser),
+        fetchMoments(30, 0, user),
         fetchMomentUsers(),
       ]);
       setMoments(data);
       setUsers(userList);
       offsetRef.current = data.length;
-      setHasMore(data.length >= 30);
+      const more = data.length >= 30;
+      setHasMore(more);
+      hasMoreRef.current = more;
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
   }
 
   async function loadMore() {
-    if (loadingMore || !hasMore) return;
+    if (loadingRef.current || !hasMoreRef.current) return;
+    loadingRef.current = true;
+    setLoadingMore(true);
     try {
-      setLoadingMore(true);
-      const data = await fetchMoments(30, offsetRef.current, selectedUser);
-      setMoments(prev => [...prev, ...data]);
-      offsetRef.current += data.length;
-      setHasMore(data.length >= 30);
+      const user = selectedUserRef.current;
+      const data = await fetchMoments(30, offsetRef.current, user);
+      if (data.length === 0) {
+        hasMoreRef.current = false;
+        setHasMore(false);
+      } else {
+        offsetRef.current += data.length;
+        // Deduplicate by tid
+        setMoments(prev => {
+          const existingIds = new Set(prev.map(m => m.tid));
+          const newItems = data.filter(m => !existingIds.has(m.tid));
+          return [...prev, ...newItems];
+        });
+        if (data.length < 30) {
+          hasMoreRef.current = false;
+          setHasMore(false);
+        }
+      }
     } catch (err) { console.error(err); }
-    finally { setLoadingMore(false); }
+    finally {
+      loadingRef.current = false;
+      setLoadingMore(false);
+    }
   }
 
+  // Scroll listener - stable, uses refs
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const handler = () => {
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 200) loadMore();
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 300) {
+        loadMore();
+      }
     };
-    el.addEventListener('scroll', handler);
+    el.addEventListener('scroll', handler, { passive: true });
     return () => el.removeEventListener('scroll', handler);
-  }, [hasMore, loadingMore, selectedUser]);
+  }, []); // Empty deps - handler uses refs, never stale
 
-  useEffect(() => { offsetRef.current = 0; loadInitial(); }, [selectedUser]);
+  // Reload when user filter changes
+  useEffect(() => {
+    offsetRef.current = 0;
+    hasMoreRef.current = true;
+    setHasMore(true);
+    setMoments([]);
+    loadInitial();
+  }, [selectedUser]);
 
   async function loadSummary() {
     try {
