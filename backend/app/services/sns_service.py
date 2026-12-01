@@ -149,36 +149,36 @@ class SnsService:
         conn.close()
         contact_map = self._get_contact_map()
 
-        # Merge users with the same display name (e.g. multiple wxids for same person)
-        merged = {}  # display_name -> {usernames: [], post_count, first_post, last_post, avatar}
+        # Each wxid is a SEPARATE account entry (do NOT merge same-name users).
+        # Disambiguate duplicates by appending the WeChat nickname in parentheses.
+        from collections import Counter
+        name_counts = Counter(
+            contact_map.get(r[0], {}).get("nick_name", r[0]) for r in rows
+        )
+
+        self._all_users = []
         for r in rows:
             uname = r[0]
             cinfo = contact_map.get(uname, {})
-            display_name = cinfo.get("nick_name", uname)
-            avatar = cinfo.get("avatar", "")
+            display = cinfo.get("nick_name", uname)
+            # If multiple accounts share the same display name, add the raw nick to distinguish
+            if name_counts[display] > 1 and cinfo.get("nick_name"):
+                pass  # already using nick_name; remark may collide, so append wxid suffix marker
+            label = display
+            if name_counts[display] > 1:
+                # Append last 6 chars of wxid to make entries unique & traceable
+                label = f"{display}·{uname[-6:]}"
 
-            if display_name in merged:
-                m = merged[display_name]
-                m["usernames"].append(uname)
-                m["post_count"] += r[1]
-                if r[2] and (m["first_post"] is None or r[2] < m["first_post"]):
-                    m["first_post"] = r[2]
-                if r[3] and (m["last_post"] is None or r[3] > m["last_post"]):
-                    m["last_post"] = r[3]
-                if avatar and not m["avatar"]:
-                    m["avatar"] = avatar
-            else:
-                merged[display_name] = {
-                    "username": uname,  # primary wxid (highest post count)
-                    "usernames": [uname],  # all wxids
-                    "nick_name": display_name,
-                    "avatar": avatar,
-                    "post_count": r[1],
-                    "first_post": r[2],
-                    "last_post": r[3],
-                }
-
-        self._all_users = sorted(merged.values(), key=lambda x: x["post_count"], reverse=True)
+            self._all_users.append({
+                "username": uname,
+                "usernames": [uname],  # single account per entry
+                "nick_name": label,
+                "raw_nick_name": display,
+                "avatar": cinfo.get("avatar", ""),
+                "post_count": r[1],
+                "first_post": r[2],
+                "last_post": r[3],
+            })
 
     def _get_contact_map(self) -> dict:
         if self._contact_cache is not None:

@@ -42,9 +42,11 @@ async def startup_preload():
         # DB service reads directly from files, no reload needed
         print("[sync] Data reload triggered")
     sync_service.set_on_sync_complete(on_sync_complete)
-    sync_service.start()
+    # Manual mode by default for maximum stability (no background decryption churn).
+    # User clicks the "同步" button in the UI to refresh data on demand.
+    sync_service.start(auto=False)
     sns_service.preload()
-    print("[startup] Moments preload + file sync started")
+    print("[startup] Moments preload started; sync in MANUAL mode")
 
 
 @app.get("/")

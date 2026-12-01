@@ -32,10 +32,11 @@ class SyncService:
         # File snapshots for change detection
         self._file_snapshots: dict[str, tuple[float, int]] = {}  # path -> (mtime, size)
         self._last_decrypt_time: float = 0
-        self._decrypt_cooldown: float = 60  # seconds between decrypts (was 10)
+        self._decrypt_cooldown: float = 300  # 5 minutes between decrypts (was 60) - stability first
         self._last_db_hash: str = ""  # hash of decrypted DB files to detect real changes
         self._running = False
         self._thread: Optional[threading.Thread] = None
+        self._auto_mode = False
 
         # Callbacks
         self._on_sync_complete: Optional[Callable] = None
@@ -53,15 +54,23 @@ class SyncService:
     def set_on_sync_complete(self, callback: Callable):
         self._on_sync_complete = callback
 
-    def start(self):
-        """Start the file watcher in a background thread"""
+    def start(self, auto: bool = False):
+        """Start the file watcher in a background thread.
+        auto=False (default): only manual triggers work — maximum stability.
+        auto=True: enable background polling every 5 min."""
         if self._running:
             return
         self._running = True
-        self.status = "watching"
-        self._thread = threading.Thread(target=self._watch_loop, daemon=True)
-        self._thread.start()
-        print(f"[sync] Started watching {self.db_storage}")
+        self.status = "watching" if auto else "ready"
+        self._auto_mode = auto
+        if auto:
+            self._thread = threading.Thread(target=self._watch_loop, daemon=True)
+            self._thread.start()
+            print(f"[sync] Auto-watch started (poll every 5s, decrypt cooldown 5min)")
+        else:
+            # Take snapshot so manual_sync can diff correctly
+            self._file_snapshots = self._take_snapshot()
+            print(f"[sync] Manual mode - {len(self._file_snapshots)} files tracked, no auto-decrypt")
 
     def stop(self):
         self._running = False
@@ -103,6 +112,8 @@ class SyncService:
         self._broadcast_sse({"event": "sync_status", "status": "decrypting"})
 
         try:
+            # Run at LOW (idle) priority so decryption doesn't starve API requests
+            creationflags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
             result = subprocess.run(
                 [
                     "python", str(self.wcdb_tool),
@@ -111,10 +122,12 @@ class SyncService:
                     "--decrypt",
                 ],
                 capture_output=True,
-                timeout=120,
+                timeout=180,
                 cwd=str(self.wcdb_tool.parent),
-                creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
+                creationflags=creationflags,
             )
+            # Best-effort: lower the process priority isn't possible post-run; instead we
+            # rely on the long cooldown + manual trigger to keep things stable.
             if result.returncode == 0:
                 print(f"[sync] Decrypt successful")
                 return True
@@ -124,7 +137,7 @@ class SyncService:
                 print(f"[sync] Decrypt failed: {self.last_error}")
                 return False
         except subprocess.TimeoutExpired:
-            self.last_error = "Decrypt timed out (120s)"
+            self.last_error = "Decrypt timed out (180s)"
             print(f"[sync] {self.last_error}")
             return False
         except Exception as e:
